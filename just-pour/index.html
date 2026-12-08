@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ジャスト注ぎ 30秒チャレンジ</title>
+<meta name="claude:search" content="A one-tap smartphone browser game. Drinks pour into cups on their own and the player taps to stop exactly at the target line, scoring as many cups as possible in 30 seconds. Warm cafe-table look with a result screen, rank title and a button to post the score to X.">
+<meta name="description" content="30秒で何杯ピッタリ注げる？ワンタップで遊べる注ぎゲーム">
+<meta property="og:title" content="ジャスト注ぎ 30秒チャレンジ">
+<meta property="og:description" content="30秒で何杯ピッタリ注げる？ワンタップで遊べる注ぎゲーム">
+<meta name="twitter:card" content="summary">
+<meta property="og:url" content="https://yamada-art.github.io/play/just-pour/">
+<style>
+  html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%;margin:0;height:100%;background:#fff6e5;overflow:hidden;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+    touch-action:manipulation;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;color:#3b2a1a}
+  canvas{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none}
+  .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:24px;box-sizing:border-box;background:rgba(255,246,229,.96);z-index:2}
+  .hidden{display:none}
+  h1{font-size:40px;margin:0 0 6px;letter-spacing:2px;color:#d9480f}
+  .sub{font-size:16px;margin:0 0 22px;opacity:.8}
+  .how{font-size:15px;line-height:1.8;margin:0 0 26px;background:#fff;border-radius:16px;padding:14px 18px;box-shadow:0 3px 0 #f1d8b0}
+  .btn{display:block;width:min(80vw,320px);border:none;border-radius:999px;font-size:20px;font-weight:bold;
+    padding:16px 0;margin:8px auto;cursor:pointer;color:#fff;background:#f76707;box-shadow:0 5px 0 #c2410c}
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 #c2410c}
+  .btn.x{background:#111;box-shadow:0 5px 0 #444}
+  .btn.ghost{background:#fff;color:#f76707;box-shadow:0 5px 0 #f1d8b0}
+  .score{font-size:64px;font-weight:900;margin:4px 0;color:#d9480f}
+  .rank{font-size:26px;font-weight:bold;margin:4px 0 6px}
+  .detail{font-size:15px;opacity:.85;margin:0 0 18px;line-height:1.7}
+  .best{font-size:14px;opacity:.7;margin-bottom:14px}
+  .new{color:#e03131;font-weight:bold}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="title" class="screen">
+  <h1>ジャスト注ぎ</h1>
+  <p class="sub">30秒で何杯ピッタリ注げる？</p>
+  <div class="how">飲み物が勝手に注がれていくよ<br>線のところで<b>タップ</b>して止めよう！<br>あふれたら時間がマイナス💦</div>
+  <button class="btn" id="startBtn">スタート</button>
+  <div class="best" id="bestTitle"></div>
+</div>
+
+<div id="result" class="screen hidden">
+  <div style="font-size:18px">けっか</div>
+  <div class="score" id="rScore">0</div>
+  <div class="rank" id="rRank"></div>
+  <div class="detail" id="rDetail"></div>
+  <div class="best" id="rBest"></div>
+  <a class="btn x" id="shareBtn" href="#" target="_blank" rel="noopener" style="text-decoration:none">𝕏 で結果をポスト</a>
+  <button class="btn ghost" id="retryBtn">もう一回</button>
+</div>
+
+<script>
+(() => {
+  // ===== 設定 =====
+  const GAME_TIME = 30;           // 秒
+  const SPILL_PENALTY = 2;        // あふれた時のマイナス秒
+  const HASHTAG = 'ジャスト注ぎ';
+  const SHARE_URL = 'https://yamada-art.github.io/play/just-pour/';
+
+  const DRINKS = [
+    {name:'お茶',    liquid:'#8fbf3a', dark:'#6e9a26', cup:'tea'},
+    {name:'コーヒー', liquid:'#6b3e1f', dark:'#4a2912', cup:'mug'},
+    {name:'ビール',  liquid:'#f2b01e', dark:'#d68f0b', cup:'jug', foam:true},
+    {name:'ソーダ',  liquid:'#5cc8f0', dark:'#2fa4d6', cup:'glass', bubbles:true},
+    {name:'ミルク',  liquid:'#fffdf7', dark:'#e8e0cc', cup:'glass'},
+  ];
+  const RANKS = [
+    [0,'こぼし屋さん'],[250,'注ぎ見習い'],[600,'一人前の注ぎ手'],
+    [1100,'注ぎ職人'],[1600,'注ぎの名人'],[2100,'注ぎの神'],
+  ];
+  const JUDGE = [ // 目標との差（カップ高さに対する割合）
+    {max:0.02, label:'ジャスト!!', pts:100, color:'#e03131'},
+    {max:0.05, label:'グレート!',  pts:60,  color:'#f76707'},
+    {max:0.09, label:'グッド',     pts:30,  color:'#1c7ed6'},
+  ];
+
+  // ===== 要素 =====
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  const $ = id => document.getElementById(id);
+  let W=0,H=0,DPR=1;
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio||1, 2);
+    W = innerWidth; H = innerHeight;
+    cv.width = W*DPR; cv.height = H*DPR;
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  addEventListener('resize', resize); resize();
+
+  // ===== 音 =====
+  let ac = null;
+  function beep(freq, dur=0.12, type='sine', vol=0.15){
+    try{
+      ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime+dur);
+      o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime+dur);
+    }catch(e){}
+  }
+  const buzz = ms => { if(navigator.vibrate) navigator.vibrate(ms); };
+
+  // ===== 状態 =====
+  let state = 'title';
+  let timeLeft, score, combo, maxCombo, cupCount, counts, cup, popups, particles, lastT, shake;
+  let best = +localStorage.getItem('justpour_best') || 0;
+  $('bestTitle').textContent = best ? `ベスト: ${best}` : '';
+
+  function newCup(){
+    cupCount++;
+    const d = DRINKS[Math.floor(Math.random()*DRINKS.length)];
+    const lv = cupCount;
+    const speed = (0.5 + Math.min(lv,20)*0.035) * (0.85 + Math.random()*0.3);
+    // 後半は勢いが変わる「ドバドバ」カップが混ざる
+    const surge = lv > 4 && Math.random() < 0.35;
+    cup = {
+      d, level:0, target: 0.55 + Math.random()*0.33, speed, surge,
+      phase: Math.random()*6, t:0, state:'enter', x:-1, wait:0.25 + Math.random()*0.15,
+      foam:0, result:null,
+    };
+  }
+
+  function start(){
+    $('title').classList.add('hidden'); $('result').classList.add('hidden');
+    timeLeft = GAME_TIME; score = 0; combo = 0; maxCombo = 0; cupCount = 0;
+    counts = {just:0, great:0, good:0, miss:0, spill:0};
+    popups = []; particles = []; shake = 0;
+    newCup(); state = 'play'; lastT = performance.now();
+    beep(660,0.1); setTimeout(()=>beep(990,0.15),110);
+  }
+
+  function tap(){
+    if(state !== 'play' || !cup || cup.state !== 'pour') return;
+    const diff = Math.abs(cup.level - cup.target);
+    const j = JUDGE.find(j => diff <= j.max);
+    cup.state = 'done'; cup.t = 0;
+    if(j){
+      combo++; maxCombo = Math.max(maxCombo, combo);
+      const mul = 1 + Math.min(combo-1, 10)*0.1;
+      const pts = Math.round(j.pts*mul);
+      score += pts;
+      if(j.pts===100){ counts.just++; buzz(30); beep(1320,0.18,'triangle'); burst(cup, 18); }
+      else if(j.pts===60){ counts.great++; beep(990,0.14,'triangle'); burst(cup, 8); }
+      else { counts.good++; beep(740,0.12); }
+      cup.result = j;
+      popup(j.label, j.color, `+${pts}` + (combo>1 ? `  ${combo}コンボ` : ''));
+    }else{
+      combo = 0; counts.miss++;
+      cup.result = {label: cup.level < cup.target ? 'たりない…' : '入れすぎ…', color:'#868e96'};
+      popup(cup.result.label, '#868e96', ''); beep(220,0.2,'square',0.08);
+    }
+  }
+
+  function spill(){
+    cup.state = 'done'; cup.t = 0; combo = 0; counts.spill++;
+    timeLeft = Math.max(0, timeLeft - SPILL_PENALTY);
+    cup.result = {label:'あふれた！', color:'#868e96'};
+    popup('あふれた！', '#495057', `-${SPILL_PENALTY}秒`);
+    shake = 0.35; buzz([40,40,40]); beep(160,0.3,'sawtooth',0.08);
+    for(let i=0;i<20;i++) particles.push({x:W/2+(Math.random()-.5)*cupW(), y:cupTop(), vx:(Math.random()-.5)*260, vy:-Math.random()*200, life:0.8, c:cup.d.liquid, r:3+Math.random()*4});
+  }
+
+  function popup(text,color,sub){ popups.push({text,color,sub,t:0}); }
+  function burst(c,n){
+    for(let i=0;i<n;i++) particles.push({x:W/2, y:levelY(c), vx:(Math.random()-.5)*420, vy:-120-Math.random()*320, life:0.9, c:['#ffd43b','#ff6b6b','#69db7c','#4dabf7'][i%4], r:3+Math.random()*3, star:true});
+  }
+
+  function end(){
+    state = 'result';
+    const isNew = score > best;
+    if(isNew){ best = score; localStorage.setItem('justpour_best', best); }
+    const rank = RANKS.filter(r => score >= r[0]).pop()[1];
+    $('rScore').textContent = score;
+    $('rRank').textContent = `称号：${rank}`;
+    $('rDetail').innerHTML = `ジャスト ${counts.just}杯 / グレート ${counts.great}杯 / グッド ${counts.good}杯<br>最大 ${maxCombo}コンボ ・ あふれ ${counts.spill}回`;
+    $('rBest').innerHTML = isNew ? '<span class="new">ベスト更新！</span>' : `ベスト: ${best}`;
+    $('result').dataset.rank = rank;
+    $('shareBtn').href = shareLink();
+    setTimeout(()=> $('result').classList.remove('hidden'), 700);
+    beep(523,0.12); setTimeout(()=>beep(659,0.12),120); setTimeout(()=>beep(784,0.25),240);
+  }
+
+  function shareLink(){
+    const rank = $('result').dataset.rank;
+    const text = `【ジャスト注ぎ】30秒で${counts.just}杯ジャストに注いだ🍺\nスコア ${score}点／称号「${rank}」\n最大${maxCombo}コンボ\nあなたは何杯いける？\n#${HASHTAG}`;
+    const url = SHARE_URL || location.href.split('#')[0];
+    return `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
+  }
+
+  // ===== 入力 =====
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); tap(); });
+  addEventListener('keydown', e => { if(e.code==='Space'){ e.preventDefault(); tap(); } });
+  $('startBtn').onclick = start;
+  $('retryBtn').onclick = start;
+
+  // ===== レイアウト =====
+  const cupW = () => Math.min(W*0.5, 220);
+  const cupH = () => Math.min(H*0.42, 300);
+  const cupBottom = () => H*0.78;
+  const cupTop = () => cupBottom() - cupH();
+  const levelY = c => cupBottom() - cupH()*c.level;
+
+  // ===== 更新 =====
+  function update(dt){
+    for(const p of popups) p.t += dt;
+    popups = popups.filter(p => p.t < 0.9);
+    for(const p of particles){ p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=900*dt; p.life-=dt; }
+    particles = particles.filter(p => p.life > 0);
+    shake = Math.max(0, shake-dt);
+    if(state !== 'play') return;
+
+    timeLeft -= dt;
+    if(timeLeft <= 0){ timeLeft = 0; end(); return; }
+
+    const c = cup; c.t += dt;
+    if(c.state === 'enter'){
+      c.x = Math.min(0, -1 + c.t/0.22);
+      if(c.t >= 0.22 + c.wait){ c.state='pour'; c.t=0; c.x=0; }
+    }else if(c.state === 'pour'){
+      let s = c.speed;
+      if(c.surge) s *= 1 + 0.75*Math.sin(c.t*5 + c.phase);
+      c.level += s*dt;
+      if(c.d.foam) c.foam = Math.min(0.08, c.foam + dt*0.1);
+      if(c.level >= 1.0){ c.level = 1.0; spill(); }
+    }else if(c.state === 'done'){
+      if(c.t > 0.45) c.x = (c.t-0.45)/0.2;
+      if(c.t > 0.65) newCup();
+    }
+  }
+
+  // ===== 描画 =====
+  function cupPath(c, inset=0){
+    const w = cupW(), h = cupH(), b = cupBottom(), cx = W/2 + c.x*W;
+    const topW = w/2 - inset, botW = (c.d.cup==='tea' ? w*0.36 : c.d.cup==='mug' ? w*0.46 : c.d.cup==='jug' ? w*0.46 : w*0.38) - inset;
+    ctx.beginPath();
+    ctx.moveTo(cx-topW, b-h+inset);
+    ctx.lineTo(cx-botW, b-inset);
+    ctx.lineTo(cx+botW, b-inset);
+    ctx.lineTo(cx+topW, b-h+inset);
+    ctx.closePath();
+  }
+
+  function drawCup(c){
+    const w = cupW(), h = cupH(), b = cupBottom(), top = b-h, cx = W/2 + c.x*W;
+    // 影
+    ctx.fillStyle='rgba(0,0,0,.08)';
+    ctx.beginPath(); ctx.ellipse(cx, b+8, w*0.45, 10, 0, 0, Math.PI*2); ctx.fill();
+    // 取っ手
+    if(c.d.cup==='mug' || c.d.cup==='jug'){
+      ctx.strokeStyle='#dee2e6'; ctx.lineWidth=14;
+      ctx.beginPath(); ctx.arc(cx+w*0.5, top+h*0.5, h*0.22, -Math.PI/2, Math.PI/2); ctx.stroke();
+    }
+    // 本体（背景）
+    cupPath(c); ctx.fillStyle = c.d.cup==='glass'||c.d.cup==='jug' ? 'rgba(255,255,255,.55)' : '#fff'; ctx.fill();
+    // 液体
+    ctx.save(); cupPath(c, 6); ctx.clip();
+    const ly = b - h*c.level;
+    const g = ctx.createLinearGradient(0, ly, 0, b);
+    g.addColorStop(0, c.d.liquid); g.addColorStop(1, c.d.dark);
+    ctx.fillStyle = g;
+    const wob = c.state==='pour' ? 3 : 0;
+    ctx.beginPath(); ctx.moveTo(cx-w, b+5);
+    for(let x=-w; x<=w; x+=8) ctx.lineTo(cx+x, ly + Math.sin(x*0.06 + performance.now()*0.012)*wob);
+    ctx.lineTo(cx+w, b+5); ctx.fill();
+    if(c.d.foam && c.level>0.02){
+      ctx.fillStyle='#fffaf0';
+      ctx.fillRect(cx-w, ly - h*c.foam, w*2, h*c.foam + 2);
+    }
+    if(c.d.bubbles){
+      ctx.fillStyle='rgba(255,255,255,.7)';
+      for(let i=0;i<10;i++){
+        const bx = cx + Math.sin(i*7.3)*w*0.3;
+        const by = b - ((performance.now()*0.08 + i*37) % Math.max(1,h*c.level));
+        ctx.beginPath(); ctx.arc(bx, by, 2.5, 0, Math.PI*2); ctx.fill();
+      }
+    }
+    ctx.restore();
+    // 縁
+    cupPath(c); ctx.strokeStyle = c.d.cup==='tea' ? '#7a5c3e' : '#adb5bd'; ctx.lineWidth = 5; ctx.stroke();
+    // 目標ライン
+    const ty = b - h*c.target;
+    const tol = h*JUDGE[1].max;
+    ctx.fillStyle='rgba(255,212,59,.35)';
+    ctx.fillRect(cx-w*0.62, ty-tol, w*1.24, tol*2);
+    ctx.setLineDash([10,6]); ctx.strokeStyle='#e03131'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(cx-w*0.62, ty); ctx.lineTo(cx+w*0.62, ty); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='#e03131'; ctx.font='bold 16px sans-serif'; ctx.textAlign='left'; ctx.textBaseline='middle';
+    ctx.fillText('◀ ここ！', cx+w*0.64, ty);
+    // 注ぎ口から流れる液体
+    if(c.state==='pour'){
+      ctx.strokeStyle = c.d.liquid; ctx.lineWidth = c.surge ? 10 + 6*Math.max(0,Math.sin(c.t*5+c.phase)) : 9;
+      ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(cx-8, H*0.12); ctx.lineTo(cx-4, ly); ctx.stroke();
+      // ポット
+      ctx.fillStyle='#ced4da';
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(cx-60, H*0.04, 70, 44, 12) : ctx.rect(cx-60,H*0.04,70,44); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cx+4, H*0.07); ctx.lineTo(cx-2, H*0.12); ctx.lineTo(cx-14, H*0.12); ctx.lineTo(cx-10, H*0.07); ctx.fill();
+    }
+    // 名前
+    ctx.fillStyle='#3b2a1a'; ctx.font='bold 18px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='top';
+    ctx.fillText(c.d.name + (c.surge ? '（ドバドバ注意）' : ''), cx, b+22);
+  }
+
+  function drawHUD(){
+    // タイムバー
+    const r = timeLeft / GAME_TIME;
+    ctx.fillStyle='#f1d8b0'; ctx.fillRect(16, 16, W-32, 12);
+    ctx.fillStyle = r < 0.25 ? '#e03131' : '#f76707'; ctx.fillRect(16, 16, (W-32)*r, 12);
+    ctx.fillStyle='#3b2a1a'; ctx.font='bold 22px sans-serif'; ctx.textBaseline='top';
+    ctx.textAlign='left'; ctx.fillText(`${score}点`, 16, 36);
+    ctx.textAlign='right'; ctx.fillText(`${Math.ceil(timeLeft)}秒`, W-16, 36);
+    if(combo>1){ ctx.textAlign='center'; ctx.fillStyle='#f76707'; ctx.fillText(`${combo} コンボ`, W/2, 36); }
+  }
+
+  function draw(){
+    ctx.save();
+    if(shake>0) ctx.translate((Math.random()-.5)*14*shake/0.35, (Math.random()-.5)*10*shake/0.35);
+    ctx.fillStyle='#fff6e5'; ctx.fillRect(-20,-20,W+40,H+40);
+    // テーブル
+    ctx.fillStyle='#e8c99b'; ctx.fillRect(-20, cupBottom()+4, W+40, H);
+    if(cup && state!=='title') drawCup(cup);
+    for(const p of particles){
+      ctx.globalAlpha = Math.max(0,p.life); ctx.fillStyle=p.c;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    for(const p of popups){
+      const y = cupTop() - 40 - p.t*50, s = 1 + Math.max(0, 0.3 - p.t)*1.5;
+      ctx.globalAlpha = Math.min(1, (0.9-p.t)*3);
+      ctx.save(); ctx.translate(W/2, y); ctx.scale(s,s);
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.font='900 40px sans-serif'; ctx.lineWidth=6; ctx.strokeStyle='#fff';
+      ctx.strokeText(p.text,0,0); ctx.fillStyle=p.color; ctx.fillText(p.text,0,0);
+      if(p.sub){ ctx.font='bold 20px sans-serif'; ctx.strokeText(p.sub,0,36); ctx.fillStyle='#3b2a1a'; ctx.fillText(p.sub,0,36); }
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    if(state==='play') drawHUD();
+    if(state==='play' && cupCount===1 && cup.state!=='done'){
+      ctx.fillStyle='rgba(59,42,26,.7)'; ctx.font='bold 18px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='bottom';
+      ctx.fillText('画面のどこでもタップ！', W/2, H-20);
+    }
+  }
+
+  function loop(t){
+    const dt = Math.min(0.05, (t - (lastT||t))/1000); lastT = t;
+    update(dt); draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
