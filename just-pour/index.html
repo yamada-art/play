@@ -107,7 +107,8 @@
 
   // ===== 状態 =====
   let state = 'title';
-  let timeLeft, score, combo, maxCombo, cupCount, counts, cup, popups, particles, lastT, shake;
+  let timeLeft, score, combo, maxCombo, cupCount, counts, cup, lastT;
+  let popups = [], particles = [], shake = 0;
   let best = +localStorage.getItem('justpour_best') || 0;
   $('bestTitle').textContent = best ? `ベスト: ${best}` : '';
 
