@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ラスボスルーレット</title>
+<meta name="description" content="ルーレットで決まる4人パーティで、いきなりラスボス戦！30職業×3ボスのRPGバトル">
+<meta property="og:title" content="ラスボスルーレット">
+<meta property="og:description" content="ルーレットで決まる4人パーティで、いきなりラスボス戦！30職業×3ボスのRPGバトル">
+<meta name="twitter:card" content="summary">
+<meta property="og:url" content="https://yamada-art.github.io/play/last-boss/">
+<style>
+  html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%;margin:0;height:100%;background:#0b0b18;overflow:hidden;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;color:#f4efe0}
+  *{box-sizing:border-box}
+  button{font-family:inherit}
+  .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+    padding:20px;padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(20px,env(safe-area-inset-bottom))}
+  .hidden{display:none!important}
+  .win{background:#10102a;border:3px solid #f4efe0;border-radius:10px;box-shadow:0 0 0 3px #10102a}
+  .btn{display:block;width:min(82vw,330px);border:none;border-radius:12px;font-size:19px;font-weight:bold;padding:15px 0;margin:8px auto;
+    cursor:pointer;color:#1b1200;background:#f5c542;box-shadow:0 5px 0 #9a7412;text-decoration:none}
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 #9a7412}
+  .btn.x{background:#fff;color:#000;box-shadow:0 5px 0 #888}
+  .btn.ghost{background:transparent;color:#f5c542;border:2px solid #f5c542;box-shadow:none}
+  /* タイトル */
+  #title{background:radial-gradient(ellipse at 50% 30%,#3a1450 0%,#0b0b18 70%)}
+  #title h1{font-size:40px;margin:0;letter-spacing:2px;color:#f5c542;text-shadow:0 3px 0 #7a1020,0 0 18px rgba(255,80,80,.6);line-height:1.15}
+  #title .sub{font-size:15px;opacity:.85;margin:10px 0 18px;line-height:1.6}
+  .how{font-size:14px;line-height:1.75;padding:12px 16px;margin:0 0 18px;text-align:left;max-width:340px}
+  .rec{font-size:13px;opacity:.8;margin-top:10px;line-height:1.7}
+  .bossdex{display:flex;gap:8px;justify-content:center;margin:6px 0 2px}
+  .bossdex span{font-size:12px;padding:3px 8px;border-radius:6px;background:#22223a;border:1px solid #444}
+  .bossdex span.seen{border-color:#f5c542;color:#f5c542}
+  /* ルーレット */
+  #roulette{background:radial-gradient(ellipse at 50% 40%,#1c2450 0%,#0b0b18 75%)}
+  #roulette h2{font-size:22px;margin:0 0 14px;color:#f5c542}
+  .slots{display:flex;flex-direction:column;gap:10px;width:min(88vw,360px)}
+  .slot{display:flex;align-items:center;gap:12px;padding:10px 14px;height:64px;transition:background .2s}
+  .slot .ic{font-size:34px;width:44px;text-align:center}
+  .slot .nm{font-size:22px;font-weight:bold;flex:1;text-align:left}
+  .slot .st{font-size:11px;opacity:.75;text-align:right;line-height:1.4}
+  .slot.spin .nm{opacity:.75}
+  .slot.done{animation:pop .25s}
+  .slot.hero{background:linear-gradient(90deg,#6b4a00,#f5c542,#6b4a00);color:#1b1200;border-color:#fff3b0;box-shadow:0 0 18px #f5c542}
+  @keyframes pop{0%{transform:scale(1.12)}100%{transform:scale(1)}}
+  #rTip{font-size:13px;opacity:.7;margin-top:14px;min-height:20px}
+  #heroBanner{font-size:26px;font-weight:900;color:#ffe27a;text-shadow:0 0 14px #f5c542;margin-top:10px;min-height:34px}
+  /* 出現演出 */
+  #appear{background:#000;z-index:5}
+  #appear .t1{font-size:16px;opacity:.8;letter-spacing:4px}
+  #appear .t2{font-size:44px;font-weight:900;margin:10px 0;letter-spacing:4px}
+  #appear .t3{font-size:16px;color:#ff6b6b}
+  #appear.rare .t2{color:#c77dff;text-shadow:0 0 18px #9d4edd}
+  .flash{animation:flash .6s}
+  @keyframes flash{0%{background:#fff}100%{background:#000}}
+  /* バトル */
+  #battle{padding:0;justify-content:flex-start;background:#0b0b18;
+    padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+  .bhead{width:100%;padding:8px 12px 4px;display:flex;align-items:center;gap:10px;font-size:14px}
+  .bhead .bn{font-weight:bold;font-size:16px;white-space:nowrap}
+  .hpbar{flex:1;height:12px;background:#2a1010;border:2px solid #f4efe0;border-radius:4px;overflow:hidden}
+  .hpbar i{display:block;height:100%;background:linear-gradient(#ff7676,#d61f1f);transition:width .4s}
+  .bhead .tn{white-space:nowrap;font-size:13px;opacity:.85}
+  #stage{position:relative;width:100%;flex:1 1 auto;min-height:150px;overflow:hidden}
+  #bossCv{position:absolute;inset:0;width:100%;height:100%}
+  .pop{position:absolute;font-weight:900;font-size:30px;color:#fff;text-shadow:0 2px 0 #000,0 0 6px #000;pointer-events:none;
+    animation:popup .9s forwards;white-space:nowrap;transform:translateX(-50%)}
+  .pop.crit{color:#ffe066;font-size:38px}
+  .pop.heal{color:#69f0ae}
+  .pop.sm{font-size:20px}
+  @keyframes popup{0%{opacity:0;margin-top:10px}15%{opacity:1;margin-top:0}80%{opacity:1}100%{opacity:0;margin-top:-30px}}
+  #msg{width:calc(100% - 16px);margin:6px 8px;padding:8px 12px;height:92px;font-size:15px;line-height:1.7;text-align:left;overflow:hidden;position:relative}
+  #msg .ln{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #msg .ln.old{opacity:.55}
+  #speed{position:absolute;right:6px;bottom:4px;font-size:11px;background:#33335a;color:#fff;border:1px solid #888;border-radius:6px;padding:3px 6px}
+  .party{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;width:calc(100% - 16px);margin:0 8px}
+  .pc{position:relative;padding:5px 4px 6px;font-size:11px;text-align:center;border-width:2px;border-radius:8px;transition:transform .15s}
+  .pc .ic{font-size:24px;line-height:1.15}
+  .pc .nm{font-weight:bold;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pc .bar{height:6px;background:#333;border-radius:3px;overflow:hidden;margin-top:3px}
+  .pc .bar i{display:block;height:100%;background:#4caf50;transition:width .4s}
+  .pc .bar.mp i{background:#4f8cff}
+  .pc .num{font-size:10px;opacity:.85;margin-top:1px;white-space:nowrap}
+  .pc.active{border-color:#f5c542;box-shadow:0 0 0 2px #f5c542,0 0 12px #f5c542}
+  .pc.dead{opacity:.45;filter:grayscale(1)}
+  .pc.dead .ic::after{content:"";}
+  .pc.hit{animation:shake .35s;background:#5a1010}
+  .pc .bf{position:absolute;top:2px;right:3px;font-size:9px;line-height:1.1;text-align:right}
+  .pc .bf.l{left:3px;right:auto;text-align:left}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+  #cmd{width:calc(100% - 16px);margin:6px 8px 8px;padding:8px;min-height:150px}
+  #cmd .q{font-size:14px;text-align:left;margin:0 2px 6px;display:flex;justify-content:space-between;align-items:center}
+  #cmd .q b{color:#f5c542}
+  .sk{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .sk button{background:#22224a;color:#fff;border:2px solid #6a6aa8;border-radius:8px;padding:7px 6px;text-align:left;font-size:14px;font-weight:bold;min-height:52px;line-height:1.25}
+  .sk button small{display:block;font-weight:normal;font-size:10.5px;opacity:.8;margin-top:2px}
+  .sk button .mp{float:right;font-size:11px;color:#8fb6ff;font-weight:normal}
+  .sk button:disabled{opacity:.35}
+  .sk button:active:not(:disabled){background:#3a3a7a}
+  #backBtn{background:none;border:1px solid #888;color:#ccc;border-radius:6px;font-size:12px;padding:3px 10px}
+  #waitTxt{font-size:13px;opacity:.6;text-align:center;padding-top:50px}
+  /* リザルト */
+  #result{background:radial-gradient(ellipse at 50% 25%,#3b2a05 0%,#0b0b18 70%);justify-content:flex-start;overflow-y:auto;padding-top:max(26px,env(safe-area-inset-top))}
+  #result.lose{background:radial-gradient(ellipse at 50% 25%,#3a0a14 0%,#0b0b18 70%)}
+  .rhead{font-size:15px;opacity:.85}
+  .rbig{font-size:34px;font-weight:900;color:#f5c542;margin:4px 0;text-shadow:0 0 14px rgba(245,197,66,.5)}
+  #result.lose .rbig{color:#ff6b6b;text-shadow:none}
+  .rrank{font-size:18px;font-weight:bold;margin:2px 0 10px}
+  .stats{width:min(90vw,360px);padding:10px 14px;font-size:14px;text-align:left;line-height:1.9}
+  .stats div{display:flex;justify-content:space-between;gap:8px}
+  .stats b{color:#f5c542;font-size:17px}
+  .stats .sub2{font-size:11px;opacity:.75;text-align:right;line-height:1.3;margin-top:-4px}
+  .rparty{font-size:14px;margin:10px 0 4px;line-height:1.6}
+  .tease{width:min(90vw,360px);margin:12px 0 6px;padding:10px 12px;font-size:14px;line-height:1.7;border-color:#c77dff;color:#e9d5ff}
+  .tease b{color:#fff}
+  .dexline{font-size:12px;opacity:.75;margin:2px 0 10px}
+</style>
+</head>
+<body>
+
+<!-- タイトル -->
+<div id="title" class="screen">
+  <h1>ラスボス<br>ルーレット</h1>
+  <p class="sub">パーティはルーレットで決まる。<br>そして、いきなりラスボス戦。</p>
+  <div class="how win">
+    ① ルーレットで<b>30職業</b>から4人が決まる<br>
+    ② 全員の行動を選ぶと、ターンが進む<br>
+    ③ ラスボスを倒せばクリア！<br>
+    <span style="opacity:.75">★「勇者」はめったに出ない…</span>
+  </div>
+  <button class="btn" id="startBtn">ルーレットを回す</button>
+  <div class="rec" id="titleRec"></div>
+</div>
+
+<!-- ルーレット -->
+<div id="roulette" class="screen hidden">
+  <h2>パーティ決定ルーレット</h2>
+  <div class="slots" id="slots"></div>
+  <div id="heroBanner"></div>
+  <div id="rTip">タップで早送り</div>
+</div>
+
+<!-- ボス出現 -->
+<div id="appear" class="screen hidden">
+  <div class="t1">― LAST BATTLE ―</div>
+  <div class="t2" id="apName"></div>
+  <div class="t3" id="apSub"></div>
+</div>
+
+<!-- バトル -->
+<div id="battle" class="screen hidden">
+  <div class="bhead"><span class="bn" id="bName"></span><div class="hpbar"><i id="bHp"></i></div><span class="tn" id="bTurn"></span></div>
+  <div id="stage"><canvas id="bossCv"></canvas></div>
+  <div id="msg" class="win"><div id="msgLines"></div><button id="speed">×1</button></div>
+  <div class="party" id="party"></div>
+  <div id="cmd" class="win"></div>
+</div>
+
+<!-- リザルト -->
+<div id="result" class="screen hidden">
+  <div class="rhead" id="rHead"></div>
+  <div class="rbig" id="rBig"></div>
+  <div class="rrank" id="rRank"></div>
+  <div class="stats win" id="rStats"></div>
+  <div class="rparty" id="rParty"></div>
+  <div class="tease win" id="rTease"></div>
+  <div class="dexline" id="rDex"></div>
+  <a class="btn x" id="shareBtn" href="#" target="_blank" rel="noopener">𝕏 で結果をポスト</a>
+  <button class="btn" id="retryBtn">新しいパーティで挑む</button>
+  <button class="btn ghost" id="topBtn">タイトルへ</button>
+</div>
+
+<script>
+/*ENGINE_START*/
+// ============================================================
+//  データ（ここを書き換えるとバランス調整できる）
+// ============================================================
+const HP_MULT = 1.3;   // 味方HPの全体倍率
+const ELN = {fire:'炎', ice:'氷', thunder:'雷', holy:'光', dark:'闇'};
+
+// 職業：w=出現の重み（勇者だけ低い）
+// スキル t: phys物理 / mag魔法 / fixed固定ダメ / pct割合ダメ / heal単体回復 / healAll全体回復 / revive蘇生
+//        buffAtk味方攻撃UP / buffDef味方防御UP / taunt挑発 / focus溜め / regen継続回復 / mpAll MP回復
+//        selfHeal自己回復 / debuff弱体のみ / steal / nothing / gamble系
+const CLASSES = [
+ {id:'hero',n:'勇者',i:'🦸',w:2,hp:330,mp:80,atk:120,def:80,mag:90,spd:95,sk:[
+  {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'ライトブレイド',mp:8,t:'phys',p:2.2,el:'holy',d:'光の剣で斬る'},
+  {n:'いやしの光',mp:14,t:'healAll',p:0.9,base:60,d:'味方全員を回復'},
+  {n:'勇気の一閃',mp:26,t:'phys',p:3.8,el:'holy',crit:.2,d:'勇者だけの必殺剣'}]},
+ {id:'warrior',n:'戦士',i:'🪓',w:6,hp:340,mp:12,atk:115,def:90,mag:10,spd:50,sk:[
+  {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'かぶとわり',mp:0,t:'phys',p:1.2,dd:1,d:'攻撃＋敵の守備ダウン'},
+  {n:'もろば斬り',mp:0,t:'phys',p:2.6,self:.15,d:'大ダメージ、自分も傷つく'},
+  {n:'におうだち',mp:4,t:'taunt',d:'2ターン敵の攻撃を引きつける'}]},
+ {id:'mage',n:'魔法使い',i:'🧙',w:6,hp:170,mp:120,atk:30,def:30,mag:125,spd:70,sk:[
+  {n:'つえでなぐる',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'フレイム',mp:6,t:'mag',p:1.7,el:'fire',d:'炎の魔法'},
+  {n:'ブリザード',mp:6,t:'mag',p:1.7,el:'ice',d:'氷の魔法'},
+  {n:'メテオ',mp:24,t:'mag',p:3.3,el:'fire',d:'隕石を落とす大魔法'}]},
+ {id:'priest',n:'僧侶',i:'🙏',w:6,hp:220,mp:110,atk:50,def:60,mag:90,spd:60,sk:[
+  {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'ヒール',mp:5,t:'heal',p:1.5,base:60,d:'一番弱った味方を回復'},
+  {n:'ヒールオール',mp:14,t:'healAll',p:0.8,base:45,d:'味方全員を回復'},
+  {n:'リザレクト',mp:18,t:'revive',p:.5,d:'倒れた味方を復活'}]},
+ {id:'monk',n:'武闘家',i:'🥋',w:6,hp:280,mp:20,atk:120,def:50,mag:10,spd:110,sk:[
+  {n:'せいけんづき',mp:0,t:'phys',p:1.0,crit:.15,d:'会心が出やすい'},
+  {n:'百烈拳',mp:5,t:'phys',p:.55,hits:5,d:'5回連続攻撃'},
+  {n:'気合いため',mp:0,t:'focus',d:'次の攻撃が2.2倍'},
+  {n:'爆裂脚',mp:8,t:'phys',p:2.4,d:'強烈なけり'}]},
+ {id:'thief',n:'盗賊',i:'🦹',w:6,hp:220,mp:40,atk:95,def:40,mag:20,spd:120,sk:[
+  {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'ぬすむ',mp:0,t:'steal',p:.7,base:90,d:'攻撃＋盗んだ薬草で味方回復'},
+  {n:'どくナイフ',mp:4,t:'phys',p:.9,poison:70,d:'攻撃＋毒（毎ターン70）'},
+  {n:'けむりだま',mp:6,t:'debuff',stun:.5,d:'50%で敵の行動を止める'}]},
+ {id:'knight',n:'騎士',i:'🛡️',w:6,hp:330,mp:30,atk:90,def:110,mag:20,spd:40,sk:[
+  {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'シールドバッシュ',mp:4,t:'phys',p:1.3,stun:.25,d:'攻撃＋25%で行動を止める'},
+  {n:'かばう',mp:0,t:'taunt',d:'2ターン敵の攻撃を引きつける'},
+  {n:'鉄壁の陣',mp:10,t:'buffDef',d:'3ターン味方の被ダメ40%減'}]},
+ {id:'hunter',n:'狩人',i:'🏹',w:6,hp:230,mp:40,atk:110,def:45,mag:20,spd:95,sk:[
+  {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'ねらいうち',mp:5,t:'phys',p:1.9,crit:.45,d:'会心率が高い一射'},
+  {n:'さみだれうち',mp:7,t:'phys',p:.5,hits:4,d:'4連射'},
+  {n:'ドラゴンキラー',mp:7,t:'phys',p:1.5,dragon:1,d:'竜系に2倍ダメージ'}]},
+ {id:'sage',n:'賢者',i:'📖',w:6,hp:230,mp:110,atk:50,def:55,mag:110,spd:70,sk:[
+  {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'ライトニング',mp:8,t:'mag',p:1.8,el:'thunder',d:'雷の魔法'},
+  {n:'ヒールオール',mp:14,t:'healAll',p:.85,base:45,d:'味方全員を回復'},
+  {n:'マジックバリア',mp:10,t:'buffDef',d:'3ターン味方の被ダメ40%減'}]},
+ {id:'dancer',n:'踊り子',i:'💃',w:6,hp:190,mp:60,atk:75,def:40,mag:60,spd:115,sk:[
+  {n:'ダンスキック',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'はげましの舞',mp:8,t:'buffAtk',d:'3ターン味方の攻撃1.4倍'},
+  {n:'いやしの舞',mp:8,t:'regen',d:'3ターン味方が毎ターン回復'},
+  {n:'魅惑のダンス',mp:10,t:'debuff',stun:.4,ad:1,d:'敵の攻撃ダウン＋40%で行動停止'}]},
+ {id:'bard',n:'吟遊詩人',i:'🎻',w:6,hp:200,mp:80,atk:55,def:45,mag:80,spd:75,sk:[
+  {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'勇壮のバラード',mp:8,t:'buffAtk',d:'3ターン味方の攻撃1.4倍'},
+  {n:'やすらぎの歌',mp:10,t:'healAll',p:.6,base:45,d:'味方全員を回復'},
+  {n:'魔力の調べ',mp:0,t:'mpAll',base:25,d:'味方全員のMP回復'}]},
+ {id:'samurai',n:'侍',i:'⚔️',w:6,hp:260,mp:30,atk:125,def:60,mag:20,spd:85,sk:[
+  {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'居合斬り',mp:5,t:'phys',p:2.0,crit:.3,d:'会心が出やすい'},
+  {n:'燕返し',mp:5,t:'phys',p:1.1,hits:2,d:'2回斬り'},
+  {n:'斬鉄剣',mp:16,t:'phys',p:3.3,ign:1,d:'守備を無視する奥義'}]},
+ {id:'ninja',n:'忍者',i:'🥷',w:6,hp:230,mp:50,atk:108,def:45,mag:55,spd:135,sk:[
+  {n:'しゅりけん',mp:0,t:'phys',p:.65,hits:2,d:'2回攻撃'},
+  {n:'火遁の術',mp:6,t:'mag',p:1.6,el:'fire',d:'炎の忍術'},
+  {n:'影縫い',mp:9,t:'phys',p:.8,stun:.45,d:'攻撃＋45%で行動を止める'},
+  {n:'急所突き',mp:10,t:'phys',p:1.4,crit:1,d:'必ず会心の一撃'}]},
+ {id:'alchemist',n:'錬金術師',i:'⚗️',w:6,hp:200,mp:70,atk:50,def:50,mag:95,spd:65,sk:[
+  {n:'フラスコ投げ',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'爆薬調合',mp:8,t:'mag',p:2.0,el:'fire',d:'爆発でダメージ'},
+  {n:'エリクサー',mp:18,t:'heal',p:0,base:9999,d:'一番弱った味方を全回復'},
+  {n:'酸の霧',mp:8,t:'debuff',dd:1,poison:60,d:'敵の守備ダウン＋毒'}]},
+ {id:'dragoon',n:'竜騎士',i:'🔱',w:6,hp:290,mp:40,atk:115,def:75,mag:30,spd:70,sk:[
+  {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'ジャンプ',mp:6,t:'phys',p:2.3,d:'空高く跳んで突き刺す'},
+  {n:'竜殺しの槍',mp:8,t:'phys',p:1.5,dragon:1,d:'竜系に2倍ダメージ'},
+  {n:'竜の血',mp:6,t:'selfHeal',p:.4,atkUp:1,d:'自分を回復＋攻撃UP'}]},
+ {id:'paladin',n:'聖騎士',i:'⚜️',w:6,hp:320,mp:60,atk:95,def:95,mag:70,spd:55,sk:[
+  {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'ホーリーセイバー',mp:7,t:'phys',p:1.8,el:'holy',d:'光の剣'},
+  {n:'かばう',mp:0,t:'taunt',d:'2ターン敵の攻撃を引きつける'},
+  {n:'いのり',mp:12,t:'healAll',p:.6,base:40,d:'味方全員を回復'}]},
+ {id:'darkknight',n:'暗黒騎士',i:'🖤',w:6,hp:300,mp:40,atk:125,def:70,mag:60,spd:60,sk:[
+  {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'暗黒剣',mp:0,t:'phys',p:2.2,el:'dark',self:.1,d:'闇の剣、HPを削る'},
+  {n:'ブラッドソード',mp:6,t:'phys',p:1.5,drain:.5,d:'与えたダメージの半分を吸収'},
+  {n:'ダークネス',mp:10,t:'phys',p:3.2,el:'dark',self:.25,d:'命を削る暗黒の奥義'}]},
+ {id:'summoner',n:'召喚士',i:'🔮',w:6,hp:180,mp:130,atk:30,def:35,mag:115,spd:60,sk:[
+  {n:'つえでなぐる',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'炎の精霊',mp:14,t:'mag',p:2.2,el:'fire',d:'炎の精霊を呼ぶ'},
+  {n:'氷の精霊',mp:14,t:'mag',p:2.2,el:'ice',d:'氷の精霊を呼ぶ'},
+  {n:'幻獣召喚',mp:34,t:'mag',p:3.7,d:'最強の幻獣を呼ぶ'}]},
+ {id:'fortune',n:'占い師',i:'🃏',w:6,hp:180,mp:80,atk:45,def:40,mag:85,spd:80,sk:[
+  {n:'カード投げ',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'運命のカード',mp:6,t:'fortune',d:'何が起きるかはカード次第'},
+  {n:'星読み',mp:8,t:'debuff',dd:1,ad:1,d:'敵の攻撃と守備をダウン'},
+  {n:'未来予知',mp:8,t:'buffDef',d:'3ターン味方の被ダメ40%減'}]},
+ {id:'berserker',n:'狂戦士',i:'💢',w:6,hp:360,mp:0,atk:135,def:40,mag:5,spd:75,sk:[
+  {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'狂乱斬り',mp:0,t:'phys',p:.6,hits:3,d:'3回むちゃくちゃに斬る'},
+  {n:'怒りの咆哮',mp:0,t:'focus',d:'次の攻撃が2.2倍'},
+  {n:'捨て身',mp:0,t:'phys',p:3.2,self:.22,d:'超ダメージ、自分も大きく傷つく'}]},
+ {id:'merchant',n:'商人',i:'💰',w:6,hp:230,mp:30,atk:65,def:55,mag:40,spd:70,sk:[
+  {n:'そろばん殴り',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'ゼニ投げ',mp:5,t:'fixed',base:280,d:'お金で固定ダメージ'},
+  {n:'やくそう大セール',mp:8,t:'healAll',p:0,base:95,d:'味方全員を回復'},
+  {n:'用心棒を雇う',mp:22,t:'fixed',base:750,d:'大金で強烈な一撃'}]},
+ {id:'jester',n:'遊び人',i:'🎲',w:6,hp:180,mp:40,atk:50,def:35,mag:50,spd:90,sk:[
+  {n:'あそぶ',mp:0,t:'nothing',d:'遊んでいる'},
+  {n:'ギャンブル',mp:3,t:'gamble',d:'当たれば大ダメージ'},
+  {n:'くちぶえ',mp:0,t:'debuff',stun:.25,d:'25%で敵が聞き入って止まる'},
+  {n:'奇跡を願う',mp:20,t:'miracle',d:'ごくまれに奇跡が起きる'}]},
+ {id:'pirate',n:'海賊',i:'🏴‍☠️',w:6,hp:280,mp:30,atk:110,def:60,mag:30,spd:80,sk:[
+  {n:'カトラス',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'大砲',mp:7,t:'phys',p:2.2,el:'fire',d:'船の大砲をぶっ放す'},
+  {n:'ラム酒',mp:4,t:'selfHeal',p:.45,atkUp:1,d:'自分を回復＋攻撃UP'},
+  {n:'略奪',mp:0,t:'phys',p:1.1,mpAll:10,d:'攻撃＋味方のMPを少し回復'}]},
+ {id:'tamer',n:'獣使い',i:'🐺',w:6,hp:250,mp:45,atk:105,def:55,mag:40,spd:85,sk:[
+  {n:'ムチ',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'オオカミの群れ',mp:6,t:'phys',p:.8,hits:3,d:'オオカミが3回かみつく'},
+  {n:'クマの一撃',mp:9,t:'phys',p:2.4,d:'クマの重い一撃'},
+  {n:'タカの目',mp:4,t:'debuff',dd:1,d:'敵の守備ダウン'}]},
+ {id:'cook',n:'料理人',i:'🍳',w:6,hp:240,mp:55,atk:85,def:55,mag:65,spd:65,sk:[
+  {n:'フライパン',mp:0,t:'phys',p:1.1,d:'ふつうの攻撃'},
+  {n:'特製シチュー',mp:10,t:'healAll',p:.7,base:55,d:'味方全員を回復'},
+  {n:'激辛カレー',mp:8,t:'buffAtk',d:'3ターン味方の攻撃1.4倍'},
+  {n:'フランベ',mp:6,t:'mag',p:1.8,el:'fire',d:'豪快に炎を上げる'}]},
+ {id:'apothecary',n:'薬師',i:'💊',w:6,hp:200,mp:80,atk:45,def:45,mag:80,spd:70,sk:[
+  {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'薬草',mp:3,t:'heal',p:1.2,base:70,d:'一番弱った味方を回復'},
+  {n:'気付け薬',mp:10,t:'revive',p:.4,d:'倒れた味方を復活'},
+  {n:'毒薬',mp:6,t:'debuff',poison:110,d:'敵を強い毒にする'}]},
+ {id:'smith',n:'鍛冶屋',i:'🔨',w:6,hp:280,mp:30,atk:105,def:80,mag:20,spd:50,sk:[
+  {n:'ハンマー',mp:0,t:'phys',p:1.1,d:'ふつうの攻撃'},
+  {n:'武器研ぎ',mp:6,t:'buffAtk',d:'3ターン味方の攻撃1.4倍'},
+  {n:'防具修理',mp:6,t:'buffDef',d:'3ターン味方の被ダメ40%減'},
+  {n:'灼熱の鉄槌',mp:9,t:'phys',p:2.4,el:'fire',d:'焼けた鉄でなぐる'}]},
+ {id:'spellblade',n:'魔剣士',i:'🌀',w:6,hp:250,mp:70,atk:105,def:60,mag:95,spd:80,sk:[
+  {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'氷結剣',mp:6,t:'phys',p:1.8,el:'ice',d:'氷の魔法剣'},
+  {n:'雷光剣',mp:6,t:'phys',p:1.8,el:'thunder',d:'雷の魔法剣'},
+  {n:'魔法剣・極',mp:20,t:'phys',p:3.0,el:'holy',d:'光をまとう究極の剣'}]},
+ {id:'chrono',n:'時魔道士',i:'⏳',w:6,hp:200,mp:110,atk:40,def:40,mag:90,spd:90,sk:[
+  {n:'つえでなぐる',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'スロウ',mp:8,t:'debuff',stun:.5,d:'50%で敵の行動を止める'},
+  {n:'ヘイスト',mp:10,t:'buffAtk',d:'3ターン味方の攻撃1.4倍'},
+  {n:'グラビデ',mp:10,t:'pct',p:.15,d:'敵の残りHPの15%を削る'}]},
+ {id:'villager',n:'村人',i:'🌾',w:6,hp:180,mp:12,atk:55,def:35,mag:20,spd:50,sk:[
+  {n:'くわでなぐる',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
+  {n:'おうえんする',mp:3,t:'buffAtk',d:'3ターン味方の攻撃1.4倍'},
+  {n:'にげる',mp:0,t:'run',d:'にげだす'},
+  {n:'ひのきのぼう投げ',mp:4,t:'phys',p:2.0,d:'思い切り投げる'}]},
+];
+
+// ボス：w=出現の重み（闇の勇者だけかなり低い）
+const BOSSES = [
+ {id:'maou',n:'魔王',w:46,hp:3200,atk:88,def:45,mag:88,mdef:45,spd:70,weak:'holy',resist:'dark',acts:1,rageActs:2,stunRes:0,
+  intro:'「よくぞ来た、愚かな者どもよ」',rageMsg:'魔王の 真の姿が あらわになった！',
+  moves:[{n:'魔王の爪',t:'phys',p:1.45,w:3},{n:'闇の波動',t:'magAll',p:.7,el:'dark',w:2},{n:'黒い炎',t:'mag',p:1.8,w:2},{n:'凍てつく波動',t:'dispel',w:1}]},
+ {id:'dragon',n:'竜王',w:46,hp:3500,atk:94,def:60,mag:80,mdef:35,spd:50,weak:'ice',resist:'fire',acts:1,rageActs:2,stunRes:0,dragon:1,
+  intro:'「グオオオオオ……！」',rageMsg:'竜王の 目が 赤く光った！ 逆鱗に触れた！',
+  moves:[{n:'かみくだく',t:'phys',p:1.5,w:3},{n:'灼熱のブレス',t:'magAll',p:.8,w:3},{n:'尻尾なぎはらい',t:'physAll',p:.6,w:2},{n:'竜の咆哮',t:'roar',w:1}]},
+ {id:'darkhero',n:'闇の勇者',w:8,hp:3600,atk:92,def:55,mag:92,mdef:55,spd:140,weak:'dark',resist:'holy',acts:2,rageActs:2,stunRes:.5,
+  intro:'「……かつて、俺も勇者と呼ばれていた」',rageMsg:'闇の勇者の 剣が 黒く燃え上がる！',
+  moves:[{n:'闇の剣',t:'phys',p:1.45,w:3},{n:'ダークスラッシュ',t:'physAll',p:.55,w:2},{n:'黒い雷',t:'magAll',p:.65,w:2},{n:'闇の祈り',t:'bossHeal',p:.07,w:1}]},
+];
+
+// ============================================================
+//  エンジン（DOMに触らない）
+// ============================================================
+const R = (a,b)=>a+Math.random()*(b-a);
+function pickW(list){ let s=0; for(const x of list) s+=x.w; let r=Math.random()*s; for(const x of list){ r-=x.w; if(r<=0) return x; } return list[list.length-1]; }
+
+function rollParty(){
+  const pool = CLASSES.slice(), out=[];
+  for(let k=0;k<4;k++){ const c=pickW(pool); out.push(c); pool.splice(pool.indexOf(c),1); }
+  return out;
+}
+function rollBoss(){ return pickW(BOSSES); }
+
+function newBattle(classes, bossDef){
+  const party = classes.map(c=>({c, n:c.n, i:c.i, maxhp:Math.round(c.hp*HP_MULT), hp:Math.round(c.hp*HP_MULT), maxmp:c.mp, mp:c.mp, atk:c.atk, def:c.def, mag:c.mag, spd:c.spd,
+    alive:true, atkUp:0, defUp:0, taunt:0, regen:0, focus:false, selfAtk:0, stun:false, dmgDealt:0}));
+  const b = bossDef;
+  const boss = {d:b, n:b.n, maxhp:b.hp, hp:b.hp, atk:b.atk, def:b.def, mag:b.mag, mdef:b.mdef, spd:b.spd,
+    defDown:0, atkDown:0, poison:0, poisonT:0, stun:0, stunCD:0, rage:false};
+  return {party, boss, turn:1, maxHit:{v:0,who:'',sk:''}, total:0, over:false, win:false};
+}
+
+function aliveMembers(S){ return S.party.filter(m=>m.alive); }
+function snap(S){ return {bhp:S.boss.hp, p:S.party.map(m=>({hp:m.hp,mp:m.mp,alive:m.alive,atkUp:m.atkUp,defUp:m.defUp,taunt:m.taunt,regen:m.regen,focus:m.focus,stun:m.stun})), rage:S.boss.rage}; }
+
+function skillUsable(S, m, sk){
+  if(m.mp < sk.mp) return false;
+  if(sk.t==='revive' && !S.party.some(x=>!x.alive)) return false;
+  return true;
+}
+
+// 1ターン分を解決してイベント列を返す。cmds[i] = スキル番号
+function resolveTurn(S, cmds){
+  const ev=[]; const B=S.boss;
+  const say=(text,fx,extra)=>ev.push(Object.assign({text,fx,snap:snap(S)},extra||{}));
+  // 行動順
+  const order=[];
+  S.party.forEach((m,i)=>{ if(m.alive) order.push({kind:'p',i,sp:m.spd*R(.8,1.2)}); });
+  const nActs = B.rage ? B.d.rageActs : B.d.acts;
+  for(let k=0;k<nActs;k++) order.push({kind:'b',sp:B.spd*R(.8,1.2)-k*25});
+  order.sort((a,b)=>b.sp-a.sp);
+
+  for(const o of order){
+    if(S.over) break;
+    if(o.kind==='p'){
+      const m=S.party[o.i]; if(!m.alive) continue;
+      if(m.stun){ m.stun=false; say(`${m.n}は すくんで 動けない！`); continue; }
+      let sk=m.c.sk[cmds[o.i]];
+      if(!skillUsable(S,m,sk)){ if(sk.t==='revive'){ sk=m.c.sk[0]; } else { say(`${m.n}は ${sk.n}！ しかし MPが たりない！`); continue; } }
+      m.mp-=sk.mp;
+      doSkill(S,m,o.i,sk,say);
+    } else {
+      bossAct(S,say);
+    }
+    checkEnd(S,say);
+  }
+  if(!S.over){
+    // ターン終了処理
+    if(B.poisonT>0){ const d=Math.round(B.poison*R(.9,1.1)); B.hp=Math.max(0,B.hp-d); B.poisonT--; S.total+=d; say(`${B.n}は 毒で ${d}の ダメージ！`,'bossHit',{num:d,small:true}); checkEnd(S,say); }
+  }
+  if(!S.over){
+    for(const m of S.party){ if(m.alive && m.regen>0){ const h=Math.min(m.maxhp-m.hp, Math.round(m.maxhp*.12)); m.hp+=h; m.regen--; if(h>0) say(`${m.n}の HPが ${h} 回復した`,'heal',{idx:S.party.indexOf(m),num:h,small:true}); } }
+    for(const m of S.party){ if(m.atkUp>0) m.atkUp--; if(m.defUp>0) m.defUp--; if(m.taunt>0) m.taunt--; if(m.selfAtk>0) m.selfAtk--; }
+    if(B.defDown>0) B.defDown--; if(B.atkDown>0) B.atkDown--; if(B.stunCD>0) B.stunCD--;
+    S.turn++;
+  }
+  return ev;
+}
+
+function checkEnd(S,say){
+  if(S.over) return;
+  if(S.boss.hp<=0){ S.over=true; S.win=true; say(`${S.boss.n}を たおした！`,'bossDie'); return; }
+  if(!S.party.some(m=>m.alive)){ S.over=true; S.win=false; say(`パーティは 全滅した……`,'wipe'); return; }
+  if(!S.boss.rage && S.boss.hp < S.boss.maxhp*.5){ S.boss.rage=true; say(S.boss.d.rageMsg,'rage'); }
+}
+
+function recordHit(S,m,sk,d){
+  S.total+=d; m.dmgDealt+=d;
+  if(d>S.maxHit.v) S.maxHit={v:d,who:m.n,sk:sk.n,i:m.i};
+}
+function elemMul(S,el){ if(!el) return 1; if(S.boss.d.weak===el) return 1.5; if(S.boss.d.resist===el) return .5; return 1; }
+function atkMul(m){ return (m.atkUp>0?1.4:1)*(m.selfAtk>0?1.3:1); }
+
+function hitBoss(S,m,sk,raw,say,opt){
+  const B=S.boss; let d=Math.max(1,Math.round(raw)); opt=opt||{};
+  B.hp=Math.max(0,B.hp-d); recordHit(S,m,sk,d);
+  let t=`${B.n}に ${d}の ダメージ！`;
+  if(opt.crit) t='会心の一撃！ '+t;
+  say(t,'bossHit',{num:d,crit:!!opt.crit,weak:opt.weak});
+  return d;
+}
+
+function doSkill(S,m,idx,sk,say){
+  const B=S.boss;
+  const head=`${m.n}の ${sk.n}！`;
+  const physDmg=(mult)=>{
+    let base=m.atk*atkMul(m)*sk.p*mult;
+    const def=B.def*(B.defDown>0?.5:1);
+    let raw=sk.ign?base:Math.max(base*.15, base-def*.5);
+    raw*=R(.9,1.1);
+    const crit = Math.random() < (sk.crit||0)+.06;
+    if(crit) raw*=1.6;
+    return {raw,crit};
+  };
+  switch(sk.t){
+    case 'phys': case 'steal': {
+      say(head,'act',{idx});
+      let mult=1;
+      if(m.focus){ mult*=2.2; m.focus=false; }
+      if(sk.dragon && B.d.dragon) mult*=2;
+      const em=elemMul(S,sk.el); mult*=em;
+      if(em>1) say(`${ELN[sk.el]}が 弱点を ついた！`);
+      if(em<1) say(`${ELN[sk.el]}は あまり効いていない…`);
+      const hits=sk.hits||1; let sum=0;
+      for(let h=0;h<hits;h++){ if(B.hp<=0) break; const r=physDmg(mult); sum+=hitBoss(S,m,sk,r.raw,say,{crit:r.crit,weak:em>1}); }
+      if(sk.drain){ const h=Math.min(m.maxhp-m.hp, Math.round(sum*sk.drain)); m.hp+=h; if(h>0) say(`${m.n}は HPを ${h} 吸収した`,'heal',{idx,num:h}); }
+      if(sk.self){ const d=Math.round(m.maxhp*sk.self); m.hp=Math.max(1,m.hp-d); say(`${m.n}は 反動で ${d}の ダメージ`,'pHit',{idx,num:d}); }
+      if(sk.mpAll){ for(const x of aliveMembers(S)) x.mp=Math.min(x.maxmp,x.mp+sk.mpAll); say(`みんなの MPが 少し回復した`); }
+      if(sk.t==='steal'){ const tg=lowest(S); const h=Math.min(tg.maxhp-tg.hp, Math.round(sk.base*R(.9,1.1))); tg.hp+=h; say(`薬草を 盗んだ！ ${tg.n}の HPが ${h} 回復`,'heal',{idx:S.party.indexOf(tg),num:h}); }
+      secondary(S,sk,say);
+      break;
+    }
+    case 'mag': {
+      say(head,'act',{idx});
+      let mult=elemMul(S,sk.el);
+      if(mult>1) say(`${ELN[sk.el]}が 弱点を ついた！`);
+      if(mult<1) say(`${ELN[sk.el]}は あまり効いていない…`);
+      if(m.focus){ mult*=2.2; m.focus=false; }
+      const base=m.mag*atkMul(m)*sk.p*mult;
+      const raw=Math.max(base*.2, base-B.mdef*(B.defDown>0?.5:1)*.3)*R(.9,1.1);
+      hitBoss(S,m,sk,raw,say,{weak:mult>1});
+      break;
+    }
+    case 'fixed': { say(head,'act',{idx}); hitBoss(S,m,sk,sk.base*R(.85,1.15),say); break; }
+    case 'pct': { say(head,'act',{idx}); hitBoss(S,m,sk,Math.max(60,B.hp*sk.p),say); break; }
+    case 'heal': {
+      say(head,'act',{idx}); const tg=lowest(S);
+      const h=Math.min(tg.maxhp-tg.hp, Math.round((m.mag*sk.p+sk.base)*R(.9,1.1)));
+      tg.hp+=h; say(`${tg.n}の HPが ${h} 回復した！`,'heal',{idx:S.party.indexOf(tg),num:h}); break;
+    }
+    case 'healAll': {
+      say(head,'act',{idx});
+      for(const tg of aliveMembers(S)){ const h=Math.min(tg.maxhp-tg.hp, Math.round((m.mag*sk.p+sk.base)*R(.9,1.1))); tg.hp+=h; }
+      say(`味方全員の HPが 回復した！`,'healAll'); break;
+    }
+    case 'revive': {
+      say(head,'act',{idx}); const tg=S.party.find(x=>!x.alive);
+      tg.alive=true; tg.hp=Math.round(tg.maxhp*sk.p); tg.stun=false; say(`${tg.n}が 生き返った！`,'heal',{idx:S.party.indexOf(tg),num:tg.hp}); break;
+    }
+    case 'buffAtk': { say(head,'act',{idx}); for(const x of aliveMembers(S)) x.atkUp=3; say(`味方全員の 攻撃力が 上がった！`,'buff'); break; }
+    case 'buffDef': { say(head,'act',{idx}); for(const x of aliveMembers(S)) x.defUp=3; say(`味方全員が 守りに包まれた！`,'buff'); break; }
+    case 'regen': { say(head,'act',{idx}); for(const x of aliveMembers(S)) x.regen=3; say(`やさしい光が 味方を包む`,'buff'); break; }
+    case 'taunt': { say(head,'act',{idx}); m.taunt=2; say(`${m.n}は 敵の攻撃を 引きつけている！`,'buff'); break; }
+    case 'focus': { say(head,'act',{idx}); m.focus=true; say(`${m.n}は 力を ためている…`,'buff'); break; }
+    case 'selfHeal': { say(head,'act',{idx}); const h=Math.min(m.maxhp-m.hp,Math.round(m.maxhp*sk.p)); m.hp+=h; if(sk.atkUp) m.selfAtk=3; say(`${m.n}の HPが ${h} 回復！ 力が みなぎる！`,'heal',{idx,num:h}); break; }
+    case 'mpAll': { say(head,'act',{idx}); for(const x of aliveMembers(S)) if(x!==m) x.mp=Math.min(x.maxmp,x.mp+sk.base); say(`仲間の MPが 回復した！`,'buff'); break; }
+    case 'debuff': { say(head,'act',{idx}); secondary(S,sk,say,true); break; }
+    case 'run': { say(head,'act',{idx}); say(`しかし ラスボスからは 逃げられない！`); break; }
+    case 'nothing': {
+      const lines=['あそんでいる','おどっている','昼寝をしている','ラスボスに 手を振っている','石を数えている','空を見上げている'];
+      say(`${m.n}は ${lines[Math.floor(Math.random()*lines.length)]}`,'act',{idx});
+      if(Math.random()<.08){ say(`なんと ${B.n}は 見とれている！`); stunBoss(S,say,1); }
+      break;
+    }
+    case 'gamble': {
+      say(head,'act',{idx}); const r=Math.random();
+      if(r<.2){ say(`大当たり！！`); hitBoss(S,m,sk,R(1100,1500),say,{crit:true}); }
+      else if(r<.6){ hitBoss(S,m,sk,R(80,160),say); }
+      else { say(`はずれ… 何も起きなかった`); }
+      break;
+    }
+    case 'miracle': {
+      say(head,'act',{idx});
+      if(Math.random()<.03){ say(`天が 応えた……！！ 奇跡が 起きた！`,'miracle'); hitBoss(S,m,sk,9999,say,{crit:true}); }
+      else { const t=['しかし 何も起きなかった','祈りは とどかなかった…','どこかで 鳥が鳴いた']; say(t[Math.floor(Math.random()*t.length)]); }
+      break;
+    }
+    case 'fortune': {
+      say(head,'act',{idx}); const r=Math.random();
+      if(r<.25){ say(`「太陽」のカード！ 光が 降りそそぐ`); hitBoss(S,m,sk,m.mag*2.8*R(.9,1.1),say); }
+      else if(r<.5){ say(`「星」のカード！ 味方の傷が いえる`); for(const x of aliveMembers(S)) x.hp=Math.min(x.maxhp,x.hp+110); say(`味方全員の HPが 回復した！`,'healAll'); }
+      else if(r<.7){ say(`「戦車」のカード！`); for(const x of aliveMembers(S)) x.atkUp=3; say(`味方全員の 攻撃力が 上がった！`,'buff'); }
+      else if(r<.85){ say(`「月」のカード！`); stunBoss(S,say,1); }
+      else { const d=Math.round(m.maxhp*.3); m.hp=Math.max(1,m.hp-d); say(`「塔」のカード… ${m.n}に ${d}の ダメージ`,'pHit',{idx,num:d}); }
+      break;
+    }
+  }
+}
+
+function secondary(S,sk,say,only){
+  const B=S.boss;
+  if(B.hp<=0) return;
+  if(sk.dd){ B.defDown=3; say(`${B.n}の 守備力が 下がった！`); }
+  if(sk.ad){ B.atkDown=3; say(`${B.n}の 攻撃力が 下がった！`); }
+  if(sk.poison){ B.poison=Math.max(B.poison,sk.poison); B.poisonT=4; say(`${B.n}は 毒に おかされた！`); }
+  if(sk.stun){ stunBoss(S,say,sk.stun); }
+}
+function stunBoss(S,say,chance){
+  const B=S.boss;
+  if(B.stun>0){ say(`${B.n}は すでに 動けない`); return; }
+  if(B.stunCD>0 || Math.random() >= chance*(1-B.d.stunRes)){ say(`しかし ${B.n}には 効かなかった！`); return; }
+  B.stun=1; say(`${B.n}の 動きが 止まった！`,'buff');
+}
+function lowest(S){ let best=null; for(const m of S.party){ if(!m.alive) continue; if(!best || m.hp/m.maxhp < best.hp/best.maxhp) best=m; } return best; }
+
+function bossAct(S,say){
+  const B=S.boss;
+  if(B.stun>0){ B.stun=0; B.stunCD=2; say(`${B.n}は 動けない！`); return; }
+  let mv=pickW(B.d.moves);
+  if(mv.t==='bossHeal' && B.hp>B.maxhp*.6) mv=B.d.moves[0];
+  if(mv.t==='dispel' && !S.party.some(m=>m.alive&&(m.atkUp||m.defUp||m.regen||m.selfAtk))) mv=B.d.moves[0];
+  const atkM=(B.atkDown>0?.7:1)*(B.rage?1.15:1);
+  const dmgTo=(m,raw)=>{ let d=raw*(m.defUp>0?.6:1)*R(.9,1.1); d=Math.max(1,Math.round(d)); m.hp=Math.max(0,m.hp-d); return d; };
+  const kill=(m,i)=>{ if(m.hp<=0 && m.alive){ m.alive=false; m.atkUp=m.defUp=m.taunt=m.regen=0; m.focus=false; m.stun=false; say(`${m.n}は たおれた！`,'die',{idx:i}); } };
+  const pickTarget=()=>{ const al=aliveMembers(S); const t=al.find(m=>m.taunt>0); return t||al[Math.floor(Math.random()*al.length)]; };
+  switch(mv.t){
+    case 'phys': {
+      const m=pickTarget(), i=S.party.indexOf(m);
+      say(`${B.n}の ${mv.n}！`,'bossAct');
+      const d=dmgTo(m, Math.max(B.atk*mv.p*.2, B.atk*mv.p*atkM - m.def*.5));
+      say(`${m.n}に ${d}の ダメージ！`,'pHit',{idx:i,num:d}); kill(m,i); break;
+    }
+    case 'mag': {
+      const m=pickTarget(), i=S.party.indexOf(m);
+      say(`${B.n}の ${mv.n}！`,'bossAct');
+      const d=dmgTo(m, Math.max(B.mag*mv.p*.3, B.mag*mv.p*atkM - m.def*.25));
+      say(`${m.n}に ${d}の ダメージ！`,'pHit',{idx:i,num:d}); kill(m,i); break;
+    }
+    case 'physAll': case 'magAll': {
+      say(`${B.n}の ${mv.n}！`,'bossAct',{big:true});
+      const res=[];
+      S.party.forEach((m,i)=>{ if(!m.alive) return; const raw = mv.t==='physAll' ? Math.max(B.atk*mv.p*.2,B.atk*mv.p*atkM-m.def*.5) : Math.max(B.mag*mv.p*.3,B.mag*mv.p*atkM-m.def*.25); res.push([m,i,dmgTo(m,raw)]); });
+      say(`味方全員が ダメージを受けた！`,'pHitAll',{nums:res.map(r=>[r[1],r[2]])});
+      for(const [m,i] of res) kill(m,i);
+      break;
+    }
+    case 'dispel': {
+      say(`${B.n}の ${mv.n}！`,'bossAct',{big:true});
+      for(const m of S.party){ m.atkUp=m.defUp=m.regen=m.selfAtk=0; m.focus=false; }
+      say(`味方の 強化が すべて 消された！`); break;
+    }
+    case 'roar': {
+      say(`${B.n}の ${mv.n}！`,'bossAct',{big:true});
+      const al=aliveMembers(S); const n=Math.min(2,al.length); const sh=al.sort(()=>Math.random()-.5).slice(0,n);
+      for(const m of sh){ m.stun=true; }
+      say(`${sh.map(m=>m.n).join('と ')}は すくみあがった！`); break;
+    }
+    case 'bossHeal': {
+      say(`${B.n}の ${mv.n}！`,'bossAct');
+      const h=Math.round(B.maxhp*mv.p); B.hp=Math.min(B.maxhp,B.hp+h); say(`${B.n}の 傷が ${h} 回復した…`,'bossHeal'); break;
+    }
+  }
+}
+/*ENGINE_END*/
+
+// ============================================================
+//  ドット絵（左半分を書いて左右反転でつくる）
+// ============================================================
+const SPRITES = {
+ maou:{pal:{k:'#140814',h:'#efe3c4',H:'#a89878',p:'#8a55c8',q:'#5a3290',r:'#ff2a2a',y:'#f5c542',Y:'#a87d10',c:'#b3142e',C:'#5c0816',w:'#ffffff',m:'#2a0010',a:'#2b2b3b',A:'#4a4a66'},
+  rows:[
+  'h...........',
+  'hH..........',
+  '.hH.........',
+  '.hHH........',
+  '..hHH...y..y',
+  '..hHHH.yy.yy',
+  '...hHHkyyyyy',
+  '....kkkYYYYY',
+  '....kppppppp',
+  '...kpppppppp',
+  '...kqpprrrpp',
+  '...kqpqqrrrk',
+  '...kqpppppkk',
+  '...kqppmmmmm',
+  '....kqpmwmwm',
+  '....kqpmmmmm',
+  '.....kqqpppp',
+  '......kkkqqq',
+  '..cc.aaaaakk',
+  '.cCCaAAAAaya',
+  'cCCaAAAAAayy',
+  'cCCaAAaAAyyr',
+  'cCCaAaaAAayy',
+  'cCCaAaaaAAay',
+  'cCCaaaaaaAAa',
+  'cCCCaaaaaaaa',
+  ]},
+ dragon:{pal:{k:'#0b1a10',g:'#3aa35a',G:'#1f6a38',l:'#b5e88f',y:'#ffd400',h:'#e6d6ae',H:'#a8946a',w:'#ffffff',W:'#7a2a2a',V:'#3a1010',r:'#ff4d2e',m:'#3a0a0a'},
+  rows:[
+  '............',
+  'V.......h...',
+  'VW......hH..',
+  'VWW.....hH..',
+  'VWWW....khH.',
+  'VWWWW..kgghk',
+  'VWWWWWkggggg',
+  'VWWWWkgGgggg',
+  'VWWWWkgykggg',
+  'VWWWVkgyyggg',
+  'VWWWVkgGgggg',
+  'VWWV.kggGggg',
+  'VWWV..kggggg',
+  'VWV...kgggll',
+  'VWV...kgmmmm',
+  'VV....kgwmwm',
+  'V.....kgmmrm',
+  'V......kgggg',
+  '.......kgkll',
+  '......kggkll',
+  '.....kgggkll',
+  '....kggggkll',
+  '...kgggGgkll',
+  '..kggGGggkll',
+  ]},
+ darkhero:{pal:{k:'#000000',a:'#2c2640',A:'#4a4066',B:'#6a5e8e',r:'#ff2244',c:'#4a0d63',C:'#22052e',s:'#d0d8e8',S:'#7c8aa0',y:'#9a7a2a',p:'#b45cff'},
+  rows:[
+  '............',
+  '.......kkkkk',
+  '......kaaaaa',
+  '.....kaABBBB',
+  '.....kaABAAA',
+  '.....kaAkkkk',
+  '.....kaAkrrk',
+  '.....kaAkkkk',
+  '.....kaAAAAA',
+  '......kaaaaa',
+  '...cc..kkkkk',
+  '..cCCkaaAAAs',
+  '.cCCkaABBBBs',
+  'cCCkaABBAAAS',
+  'cCCkaAAAyyyy',
+  'cCCkaAAAAyys',
+  'cCCkaAkkAAAs',
+  'cCCkaAkaaAAs',
+  'cCCkaakaaaAs',
+  'cCCCkkkaaaAs',
+  'cCCC..kaaa.s',
+  'cCC...kaa..S',
+  'cC....kkk...',
+  ]},
+};
+function buildSprite(sp){
+  const rows=sp.rows.map(r=>{ r=(r+'............').slice(0,12); return r+r.split('').reverse().join(''); });
+  // 闇の勇者の剣は中央に1本：右半分の剣ピクセルは消す
+  return rows;
+}
+
+// ============================================================
+//  UI
+// ============================================================
+(() => {
+  const SHARE_URL = 'https://yamada-art.github.io/play/last-boss/';
+  const HASHTAG = 'ラスボスルーレット';
+  const $=id=>document.getElementById(id);
+  const screens=['title','roulette','appear','battle','result'];
+  const show=id=>screens.forEach(s=>$(s).classList.toggle('hidden',s!==id));
+
+  // ---- 記録 ----
+  const SKEY='lastboss_v1';
+  let rec; try{ rec=JSON.parse(localStorage.getItem(SKEY))||{}; }catch(e){ rec={}; }
+  rec.bosses=rec.bosses||{}; rec.classes=rec.classes||{}; rec.plays=rec.plays||0;
+  const save=()=>{ try{ localStorage.setItem(SKEY,JSON.stringify(rec)); }catch(e){} };
+
+  function renderTitleRec(){
+    const seen=Object.keys(rec.classes).length;
+    let h='<div class="bossdex">'+BOSSES.map(b=>{ const r=rec.bosses[b.id]; return `<span class="${r?'seen':''}">${r?b.n+(r.win?' ✔':''):'？？？'}</span>`; }).join('')+'</div>';
+    h+=`職業図鑑 ${seen}/${CLASSES.length}`;
+    $('titleRec').innerHTML = rec.plays? h : '';
+  }
+  renderTitleRec();
+
+  // ---- 効果音（WebAudio・小さめ） ----
+  let ac=null;
+  function beep(f,d,type,vol,slide){ try{ ac=ac||new (window.AudioContext||window.webkitAudioContext)(); const o=ac.createOscillator(),g=ac.createGain(); o.type=type||'square'; o.frequency.value=f; if(slide) o.frequency.exponentialRampToValueAtTime(slide,ac.currentTime+d); g.gain.value=vol||.05; g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d); o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime+d); }catch(e){} }
+  const SE={ tick:()=>beep(880,.04,'square',.025), stop:()=>beep(520,.12,'square',.05), hero:()=>{[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.18,'square',.06),i*90));},
+    hit:()=>beep(200,.12,'sawtooth',.06,80), crit:()=>{beep(300,.2,'sawtooth',.08,60);}, pHit:()=>beep(140,.15,'square',.06,60), heal:()=>beep(660,.2,'sine',.06,990),
+    boss:()=>beep(110,.25,'sawtooth',.06,70), win:()=>{[523,659,784,1047,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.22,'square',.06),i*130));}, lose:()=>{[392,330,262,196].forEach((f,i)=>setTimeout(()=>beep(f,.3,'triangle',.07),i*220));} };
+
+  // ---- ルーレット ----
+  let party=null, bossDef=null, S=null;
+  function startRoulette(){
+    party=rollParty(); bossDef=rollBoss();
+    show('roulette'); $('heroBanner').textContent=''; $('rTip').textContent='タップで早送り';
+    const wrap=$('slots'); wrap.innerHTML='';
+    const els=party.map(()=>{ const d=document.createElement('div'); d.className='slot win spin'; d.innerHTML='<span class="ic"></span><span class="nm"></span><span class="st"></span>'; wrap.appendChild(d); return d; });
+    let stopped=0, fast=false, t0=performance.now(), lastTick=0; const stopAt=[1100,1700,2300,2900];
+    let raf;
+    const loop=(now)=>{
+      const el=now-t0;
+      els.forEach((d,k)=>{ if(k<stopped) return; if(el-lastTick>60){ const c=CLASSES[Math.floor(Math.random()*CLASSES.length)]; d.querySelector('.ic').textContent=c.i; d.querySelector('.nm').textContent=c.n; } });
+      if(el-lastTick>60){ lastTick=el; SE.tick(); }
+      while(stopped<4 && (fast || el>=stopAt[stopped])){ fix(stopped); stopped++; }
+      if(stopped<4) raf=requestAnimationFrame(loop); else finish();
+    };
+    const fix=(k)=>{ const d=els[k], c=party[k]; d.classList.remove('spin'); d.classList.add('done'); d.querySelector('.ic').textContent=c.i; d.querySelector('.nm').textContent=c.n;
+      d.querySelector('.st').innerHTML=`HP${c.hp} MP${c.mp}<br>攻${c.atk} 魔${c.mag}`;
+      rec.classes[c.id]=1;
+      if(c.id==='hero'){ d.classList.add('hero'); $('heroBanner').textContent='★ 勇者 降臨 ★'; SE.hero(); } else SE.stop(); };
+    const finish=()=>{ $('roulette').onclick=null; $('rTip').textContent='このパーティで ラスボスに挑む！'; save(); setTimeout(appear, party.some(c=>c.id==='hero')?1800:1300); };
+    $('roulette').onclick=()=>{ fast=true; };
+    raf=requestAnimationFrame(loop);
+  }
+
+  function appear(){
+    const ap=$('appear'); show('appear'); ap.classList.remove('rare','flash'); void ap.offsetWidth; ap.classList.add('flash');
+    const rare=bossDef.id==='darkhero'; ap.classList.toggle('rare',rare);
+    $('apName').textContent=bossDef.n; $('apSub').textContent= rare? '！？ めったに現れない 幻のボスだ！' : 'が あらわれた！';
+    SE.boss(); if(rare) setTimeout(SE.boss,250);
+    const isNew=!rec.bosses[bossDef.id];
+    rec.bosses[bossDef.id]=rec.bosses[bossDef.id]||{win:0,best:0}; save();
+    setTimeout(()=>startBattle(isNew), rare?2300:1600);
+  }
+
+  // ---- バトル画面 ----
+  const cv=$('bossCv'), ctx=cv.getContext('2d');
+  let sprImg=null, sprWhite=null, flashT=0, shakeT=0, dieT=0, rageVis=false, animOn=false, particles=[];
+  function startBattle(){
+    S=newBattle(party,bossDef);
+    makeSprite(); dieT=0; flashT=0; shakeT=0; rageVis=false; particles=[];
+    show('battle'); $('bName').textContent=bossDef.n;
+    buildParty(); renderSnap(snap(S)); renderTurn();
+    msgLines=[]; pushMsg(`${bossDef.n}が あらわれた！`); pushMsg(bossDef.intro);
+    resize(); animOn=true; requestAnimationFrame(draw);
+    beginSelect();
+  }
+  function makeSprite(){
+    const sp=SPRITES[bossDef.id], rows=buildSprite(sp), cols=rows[0].length, nr=rows.length;
+    const mk=(white)=>{ const c=document.createElement('canvas'); c.width=cols; c.height=nr; const x=c.getContext('2d');
+      for(let y=0;y<nr;y++) for(let i=0;i<cols;i++){ const ch=rows[y][i]; if(ch==='.') continue;
+        if(bossDef.id==='darkhero' && (ch==='s'||ch==='S') && i>=cols/2) continue; // 剣は1本だけ
+        x.fillStyle= white?'#ffffff':(sp.pal[ch]||'#f0f'); x.fillRect(i,y,1,1); }
+      return c; };
+    sprImg=mk(false); sprWhite=mk(true);
+  }
+  function resize(){ const r=$('stage').getBoundingClientRect(); const dpr=Math.min(2,window.devicePixelRatio||1); cv.width=r.width*dpr; cv.height=r.height*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
+  window.addEventListener('resize',()=>{ if(animOn) resize(); });
+
+  const BG={maou:['#2a0c3a','#0b0b18'],dragon:['#3a1a08','#0b0b18'],darkhero:['#12002a','#000000']};
+  function draw(t){
+    if(!animOn) return;
+    const W=cv.clientWidth, H=cv.clientHeight;
+    const g=ctx.createRadialGradient(W/2,H*.55,10,W/2,H*.55,Math.max(W,H)*.7); const bg=BG[bossDef.id];
+    g.addColorStop(0, rageVis? '#5a0a14': bg[0]); g.addColorStop(1,bg[1]); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    // 粒子
+    if(particles.length<40 && Math.random()<.5) particles.push({x:Math.random()*W,y:H+5,v:R(.3,1.2),s:R(1,3)});
+    ctx.fillStyle= bossDef.id==='darkhero'?'rgba(190,120,255,.6)':'rgba(255,160,80,.55)';
+    particles.forEach(p=>{ p.y-=p.v; ctx.fillRect(p.x,p.y,p.s,p.s); }); particles=particles.filter(p=>p.y>-5);
+    const cols=sprImg.width, nr=sprImg.height;
+    const px=Math.floor(Math.min(W*.8/cols, H*.86/nr)); const sw=cols*px, sh=nr*px;
+    let ox=(W-sw)/2, oy=(H-sh)/2+Math.sin(t/500)*3;
+    if(shakeT>0){ ox+=R(-6,6); oy+=R(-4,4); shakeT--; }
+    if(dieT>0){ dieT++; oy+=dieT*.5; }
+    ctx.imageSmoothingEnabled=false;
+    ctx.globalAlpha = dieT>0 ? Math.max(0,1-dieT/60) : 1;
+    if(bossDef.id==='darkhero'||rageVis){ ctx.shadowColor= rageVis?'#ff2a2a':'#b45cff'; ctx.shadowBlur=26; }
+    ctx.drawImage(flashT>0?sprWhite:sprImg, Math.floor(ox), Math.floor(oy), sw, sh);
+    ctx.globalAlpha=1; ctx.shadowBlur=0;
+    if(flashT>0) flashT--;
+    requestAnimationFrame(draw);
+  }
+
+  function buildParty(){
+    $('party').innerHTML=S.party.map((m,i)=>`<div class="pc win" id="pc${i}"><span class="bf l" id="bfl${i}"></span><span class="bf" id="bf${i}"></span><div class="ic">${m.i}</div><div class="nm">${m.n}</div>
+      <div class="bar"><i id="hpb${i}"></i></div><div class="num" id="hpn${i}"></div><div class="bar mp"><i id="mpb${i}"></i></div></div>`).join('');
+  }
+  function renderSnap(sn){
+    $('bHp').style.width=(100*sn.bhp/S.boss.maxhp)+'%';
+    rageVis=sn.rage;
+    sn.p.forEach((p,i)=>{ const m=S.party[i];
+      $('hpb'+i).style.width=(100*p.hp/m.maxhp)+'%'; $('hpb'+i).style.background = p.hp/m.maxhp<.3?'#e53935':'#4caf50';
+      $('mpb'+i).style.width=(m.maxmp?100*p.mp/m.maxmp:0)+'%';
+      $('hpn'+i).textContent=`${p.hp}/${m.maxhp} MP${p.mp}`;
+      $('pc'+i).classList.toggle('dead',!p.alive);
+      let bf=''; if(p.atkUp) bf+='攻↑<br>'; if(p.defUp) bf+='守↑<br>'; if(p.regen) bf+='癒<br>'; $('bf'+i).innerHTML=bf;
+      let bl=''; if(p.taunt) bl+='挑<br>'; if(p.focus) bl+='溜<br>'; if(p.stun) bl+='すくみ'; $('bfl'+i).innerHTML=bl;
+    });
+  }
+  function renderTurn(){ $('bTurn').textContent=`ターン ${S.turn}`; }
+
+  let msgLines=[];
+  function pushMsg(t){ msgLines.push(t); if(msgLines.length>3) msgLines.shift(); $('msgLines').innerHTML=msgLines.map((l,i)=>`<div class="ln ${i<msgLines.length-1?'old':''}">${l}</div>`).join(''); }
+
+  // ---- コマンド選択 ----
+  let cmds=[], cur=0;
+  function beginSelect(){ cmds=[]; cur=-1; nextMember(); }
+  function nextMember(){
+    cur++;
+    while(cur<4 && (!S.party[cur].alive || S.party[cur].stun)){ cmds[cur]=0; cur++; }
+    if(cur>=4){ runTurn(); return; }
+    renderCmd();
+  }
+  function prevMember(){
+    let k=cur-1; while(k>=0 && (!S.party[k].alive || S.party[k].stun)) k--;
+    if(k<0) return; cur=k; renderCmd();
+  }
+  function renderCmd(){
+    S.party.forEach((m,i)=>$('pc'+i).classList.toggle('active',i===cur));
+    const m=S.party[cur];
+    let canBack=false; for(let k=cur-1;k>=0;k--) if(S.party[k].alive&&!S.party[k].stun){ canBack=true; break; }
+    $('cmd').innerHTML=`<div class="q"><span><b>${m.i} ${m.n}</b> は どうする？</span>${canBack?'<button id="backBtn">◀ もどる</button>':''}</div><div class="sk">`+
+      m.c.sk.map((sk,k)=>`<button data-k="${k}" ${skillUsable(S,m,sk)?'':'disabled'}><span class="mp">${sk.mp?'MP'+sk.mp:''}</span>${sk.n}<small>${sk.d}</small></button>`).join('')+'</div>';
+    $('cmd').querySelectorAll('.sk button').forEach(b=>b.onclick=()=>{ cmds[cur]=+b.dataset.k; SE.tick(); nextMember(); });
+    if(canBack) $('backBtn').onclick=prevMember;
+  }
+
+  // ---- ターン再生 ----
+  let speed=1, skipWait=null;
+  $('speed').onclick=(e)=>{ e.stopPropagation(); speed = speed===1?2:(speed===2?4:1); $('speed').textContent='×'+speed; };
+  $('msg').onclick=()=>{ if(skipWait) skipWait(); };
+  const wait=ms=>new Promise(res=>{ const t=setTimeout(()=>{skipWait=null;res();},ms/speed); skipWait=()=>{clearTimeout(t);skipWait=null;res();}; });
+
+  function popup(text,cls,x,y,parent){ const d=document.createElement('div'); d.className='pop '+(cls||''); d.textContent=text; d.style.left=x+'px'; d.style.top=y+'px'; parent.appendChild(d); setTimeout(()=>d.remove(),950); }
+  function popBoss(n,crit,small){ const st=$('stage'); popup(n,(crit?'crit':'')+(small?' sm':''), st.clientWidth/2+R(-40,40), st.clientHeight*.35+R(-20,20), st); }
+  function popMember(i,n,heal){ const pc=$('pc'+i); const r=pc.getBoundingClientRect(); popup((heal?'+':'')+n,(heal?'heal ':'')+'sm', r.left+r.width/2, r.top-6, document.body);
+    if(!heal){ pc.classList.remove('hit'); void pc.offsetWidth; pc.classList.add('hit'); setTimeout(()=>pc.classList.remove('hit'),400);} }
+
+  async function runTurn(){
+    S.party.forEach((m,i)=>$('pc'+i).classList.remove('active'));
+    $('cmd').innerHTML='<div id="waitTxt">― バトル中 ―<br><span style="font-size:11px">メッセージをタップで早送り</span></div>';
+    const ev=resolveTurn(S,cmds);
+    for(const e of ev){
+      pushMsg(e.text);
+      switch(e.fx){
+        case 'bossHit': flashT=6; shakeT=e.crit?14:7; popBoss(e.num,e.crit,e.small); (e.crit?SE.crit:SE.hit)(); break;
+        case 'pHit': popMember(e.idx,e.num); SE.pHit(); break;
+        case 'pHitAll': e.nums.forEach(([i,n])=>popMember(i,n)); SE.pHit(); if(navigator.vibrate) navigator.vibrate(60); break;
+        case 'heal': popMember(e.idx,e.num,true); SE.heal(); break;
+        case 'healAll': case 'buff': case 'bossHeal': SE.heal(); break;
+        case 'bossAct': SE.boss(); if(e.big){ shakeT=10; } break;
+        case 'rage': SE.boss(); shakeT=30; break;
+        case 'miracle': SE.hero(); break;
+        case 'bossDie': dieT=1; SE.win(); break;
+        case 'wipe': SE.lose(); break;
+      }
+      renderSnap(e.snap);
+      await wait(e.fx==='act'?520:(e.fx==='bossDie'||e.fx==='wipe'?1800:780));
+    }
+    renderSnap(snap(S)); renderTurn();
+    if(S.over){ await wait(600); showResult(); return; }
+    beginSelect();
+  }
+
+  // ---- リザルト ----
+  function title(){
+    if(S.win){ const t=S.turn; if(t<=5) return '伝説のパーティ'; if(t<=8) return '英雄たちの凱旋'; if(t<=12) return '歴戦の勇士'; return '泥まみれの勝利'; }
+    const r=S.boss.hp/S.boss.maxhp; if(r<.15) return 'あと一歩だった…'; if(r<.5) return '健闘むなしく'; return 'ラスボスの壁は厚い';
+  }
+  let shareText='';
+  function showResult(){
+    animOn=false; rec.plays++; document.querySelectorAll('.pop').forEach(d=>d.remove());
+    const br=rec.bosses[bossDef.id]; const turns=S.win?S.turn:S.turn;
+    let newBest=false;
+    if(S.win){ br.win=(br.win||0)+1; if(!br.best||turns<br.best){ br.best=turns; newBest=true; } }
+    save();
+    const res=$('result'); res.classList.toggle('lose',!S.win); show('result'); res.scrollTop=0;
+    $('rHead').textContent = S.win? `${bossDef.n} 討伐成功！` : `${bossDef.n}に 敗北…`;
+    $('rBig').textContent = S.win? `${turns}ターンで撃破` : '全滅';
+    $('rRank').textContent = `称号：${title()}`;
+    const mvp=S.party.slice().sort((a,b)=>b.dmgDealt-a.dmgDealt)[0];
+    const mh=S.maxHit;
+    $('rStats').innerHTML = `
+      <div><span>かかったターン</span><b>${turns}</b></div>
+      <div><span>最大ダメージ</span><b>${mh.v}</b></div>${mh.v?`<div class="sub2">${mh.who}「${mh.sk}」</div>`:''}
+      <div><span>与えた総ダメージ</span><b>${S.total}</b></div>
+      ${S.win?'':`<div><span>ボスの残りHP</span><b>${Math.ceil(100*S.boss.hp/S.boss.maxhp)}%</b></div>`}
+      <div><span>MVP</span><b style="font-size:15px">${mvp.i}${mvp.n}</b></div>
+      ${S.win&&br.best?`<div><span>${bossDef.n}の最速記録</span><b>${br.best}ターン${newBest?' NEW!':''}</b></div>`:''}`;
+    $('rParty').innerHTML = 'パーティ：'+S.party.map(m=>`${m.i}${m.n}`).join('　');
+    // 未遭遇ボスへの誘導
+    const unseen=BOSSES.filter(b=>!rec.bosses[b.id]); const unbeaten=BOSSES.filter(b=>!(rec.bosses[b.id]&&rec.bosses[b.id].win));
+    let tease;
+    if(unseen.length){
+      tease=`<b>まだ見ぬボスが ${unseen.length}体 いる…！</b><br>`+(unseen.some(b=>b.id==='darkhero')?'うわさでは、めったに姿を現さない<br>「幻のボス」がいるらしい。':'ルーレットを回して、まだ見ぬボスと戦おう！');
+    } else if(unbeaten.length){
+      tease=`<b>まだ倒していないボス：${unbeaten.map(b=>b.n).join('・')}</b><br>次のパーティなら勝てるかも？`;
+    } else {
+      tease=`<b>3体のラスボスを全て討伐！</b><br>次は最速ターンと「勇者」入りパーティを狙え！`;
+    }
+    $('rTease').innerHTML=tease;
+    const seen=Object.keys(rec.classes).length;
+    $('rDex').textContent=`職業図鑑 ${seen}/${CLASSES.length}`+(rec.classes.hero?'':'　（勇者 未発見）');
+    // シェア文
+    const pl=S.party.map(m=>m.i+m.n).join(' ');
+    shareText = S.win
+      ? `【ラスボスルーレット】\n${bossDef.n}を ${turns}ターンで討伐！\n最大ダメージ ${mh.v}（${mh.who}「${mh.sk}」）\n称号：${title()}\nパーティ：${pl}`
+      : `【ラスボスルーレット】\n${bossDef.n}に挑んで全滅…（残りHP ${Math.ceil(100*S.boss.hp/S.boss.maxhp)}%）\n最大ダメージ ${mh.v}（${mh.who}「${mh.sk}」）\nパーティ：${pl}`;
+    if(bossDef.id==='darkhero') shareText+='\n※幻のボス「闇の勇者」に遭遇！';
+    shareText+=`\n#${HASHTAG}\n`;
+    $('shareBtn').href=`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(SHARE_URL||location.href.split('#')[0])}`;
+  }
+
+  $('startBtn').onclick=()=>{ try{ ac=ac||new (window.AudioContext||window.webkitAudioContext)(); ac.resume&&ac.resume(); }catch(e){} startRoulette(); };
+  $('retryBtn').onclick=startRoulette;
+  $('topBtn').onclick=()=>{ renderTitleRec(); show('title'); };
+})();
+</script>
+</body>
+</html>
