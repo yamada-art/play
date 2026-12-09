@@ -50,6 +50,13 @@
   .slot .nm::before{content:"\25B6";font-size:15px;margin-right:6px;visibility:hidden}
   .slot.spin .nm::before{visibility:visible}
   .slot .st{font-size:12px;text-align:right;line-height:1.35;letter-spacing:0}
+  .slot{border:2px solid #222;border-radius:4px;margin:5px 0;padding:0 8px}
+  .slot .rr{font-size:12px;width:56px;text-align:center;letter-spacing:0}
+  .slot.f1{border-color:#fff}
+  .slot.f2{border-color:#4a8cff;background:#071a40}
+  .slot.f3{border-color:#ffd84a;background:#2a2000}
+  .slot.f4{animation:rainbow .24s steps(1) infinite;background:#2a0a2a}
+  @keyframes rainbow{0%{border-color:#ff5a5a}25%{border-color:#ffd84a}50%{border-color:#7dff9a}75%{border-color:#4a8cff}}
   .slot.hero .nm{color:#ffd84a;animation:hblink .24s steps(1) 10}
   @keyframes hblink{50%{color:#fff}}
   #rMsg{font-size:16px;min-height:3.6em;margin-top:14px;text-align:left}
@@ -103,6 +110,10 @@
   #msg .nx{position:absolute;left:50%;bottom:4px;font-size:13px}
   #speed{position:absolute;right:8px;bottom:6px;font-size:11px;background:#000;border:2px solid #fff;border-radius:4px;padding:1px 6px}
   #cmd{position:absolute;inset:0;padding:8px 8px 6px;display:flex;flex-direction:column}
+  #bottom.tall{height:204px}
+  #cmd .combo{background:none;border:2px solid #ffd84a;border-radius:4px;color:#ffd84a;font-size:15px;text-align:left;padding:3px 8px;margin:0 2px 4px;animation:cblink .5s steps(1) infinite}
+  #cmd .combo small{font-size:11px;color:#fff;margin-left:4px}
+  @keyframes cblink{50%{border-color:#ff7ad0;color:#ff7ad0}}
   #cmd .q{font-size:15px;display:flex;justify-content:space-between;align-items:center;margin:0 4px 2px}
   #cmd .q button{background:none;border:none;font-size:13px;padding:2px 4px}
   .sk{display:grid;grid-template-columns:1fr 1fr;gap:0 6px;flex:1}
@@ -348,14 +359,67 @@ const CLASSES = [
 ];
 
 // ボス：w=出現の重み（闇の勇者だけかなり低い）
+// レア度：1ふつう 2レア 3激レア 4伝説。出現の重みはレア度で決まる
+const RARITY = {hero:4, sage:3,paladin:3,summoner:3,spellblade:3,darkknight:3,
+  samurai:2,ninja:2,dragoon:2,chrono:2,alchemist:2,berserker:2,fortune:2,bard:2,pirate:2};
+const RARITY_W = {1:10, 2:5, 3:2, 4:1.5};
+const RARITY_NAME = {1:'ふつう',2:'レア',3:'激レア',4:'伝説'};
+CLASSES.forEach(c=>{ c.r=RARITY[c.id]||1; c.w=RARITY_W[c.r]; });
+
+// 隠し連携技：a と b が同じパーティにいると、1戦に1回だけ使える（a,b の順は問わない）
+// acts を順に実行する。dmg=true はダメージ技
+const COMBOS = [
+ {id:'kagezuki',a:'samurai',b:'ninja',n:'影月の太刀',dmg:1,acts:[{t:'phys',p:5.0,crit:.3}]},
+ {id:'furusato',a:'hero',b:'villager',n:'ふるさとの絆',acts:[{t:'healAll',p:1,base:150},{t:'buffAtk'}]},
+ {id:'tenpen',a:'mage',b:'summoner',n:'天変地異',dmg:1,acts:[{t:'mag',p:5.2}]},
+ {id:'seiiki',a:'priest',b:'sage',n:'聖域の祈り',acts:[{t:'healAll',p:1,base:200},{t:'buffDef'}]},
+ {id:'souha',a:'warrior',b:'berserker',n:'双刃の嵐',dmg:1,acts:[{t:'phys',p:.8,hits:6}]},
+ {id:'seijun',a:'knight',b:'paladin',n:'聖盾の陣',acts:[{t:'buffDef'},{t:'healAll',p:.6,base:90}]},
+ {id:'kariutage',a:'hunter',b:'tamer',n:'狩りの宴',dmg:1,acts:[{t:'phys',p:.75,hits:5}]},
+ {id:'dairyaku',a:'thief',b:'pirate',n:'大略奪',dmg:1,acts:[{t:'phys',p:2.6,mpAll:40}]},
+ {id:'stage',a:'dancer',b:'bard',n:'熱狂のステージ',acts:[{t:'buffAtk'},{t:'regen'},{t:'debuff',stun:.6}]},
+ {id:'tenchi',a:'dragoon',b:'monk',n:'天地落とし',dmg:1,acts:[{t:'phys',p:4.6}]},
+ {id:'meian',a:'darkknight',b:'spellblade',n:'明暗の双剣',dmg:1,acts:[{t:'phys',p:4.8}]},
+ {id:'kindan',a:'alchemist',b:'apothecary',n:'禁断の調合',dmg:1,acts:[{t:'mag',p:2.4},{t:'debuff',dd:1,poison:200}]},
+ {id:'ikkaku',a:'merchant',b:'jester',n:'一攫千金',dmg:1,acts:[{t:'fixed',base:1300}]},
+ {id:'robata',a:'cook',b:'smith',n:'炉端のごちそう',acts:[{t:'healAll',p:.6,base:160},{t:'buffAtk'}]},
+ {id:'unmei',a:'fortune',b:'chrono',n:'運命の時計',acts:[{t:'debuff',dd:1,ad:1,stun:.9}]},
+ {id:'hikari',a:'hero',b:'sage',n:'光の大魔法',dmg:1,acts:[{t:'mag',p:5.0,el:'holy'}]},
+ {id:'kenjin',a:'hero',b:'warrior',n:'勇者の剣陣',dmg:1,acts:[{t:'phys',p:4.5,el:'holy'}]},
+ {id:'yamiyo',a:'ninja',b:'thief',n:'闇夜の一閃',dmg:1,acts:[{t:'phys',p:3.0,crit:1}]},
+ {id:'butou',a:'monk',b:'dancer',n:'舞闘乱舞',dmg:1,acts:[{t:'phys',p:.7,hits:6}]},
+ {id:'senjou',a:'pirate',b:'cook',n:'船上の宴',acts:[{t:'healAll',p:.6,base:130},{t:'mpAll',base:30}]},
+];
+// i番目の仲間が使える連携技（相手は i より後ろの、動ける仲間）
+function findCombo(S,i){
+  const me=S.party[i]; if(!me||!me.alive) return null;
+  for(const c of COMBOS){
+    if(S.comboUsed[c.id]) continue;
+    const other = c.a===me.c.id ? c.b : (c.b===me.c.id ? c.a : null); if(!other) continue;
+    const j=S.party.findIndex((m,k)=>k>i && m.alive && !m.stun && m.c.id===other);
+    if(j>=0) return {c,j};
+  }
+  return null;
+}
+function doCombo(S,i,cmd,say){
+  const m=S.party[i], c=COMBOS.find(x=>x.id===cmd.combo), p=S.party[cmd.j];
+  if(!p || !p.alive){ say(`しかし ${m.n}の 連携が とぎれた！`); doSkill(S,m,i,m.c.sk[0],say); return; }
+  S.comboUsed[c.id]=true; S.combosDone.push(c.id);
+  say(`${m.n}と ${p.n}の 連携技！`,'comboPre',{idx:i,j:cmd.j,combo:c.id});
+  const actor=Object.assign({},m,{n:`${m.n}と${p.n}`, atk:(m.atk+p.atk)*.75, mag:(m.mag+p.mag)*.75, focus:false, dmgDealt:0});
+  say(`「${c.n}」！`,'act',{idx:i,skill:Object.assign({combo:true},c)});
+  for(const a of c.acts){ if(S.boss.hp<=0) break; doSkill(S,actor,i,Object.assign({n:c.n,mp:0,noHead:true},a),say); }
+  m.dmgDealt+=actor.dmgDealt/2; p.dmgDealt+=actor.dmgDealt/2;
+}
+
 const BOSSES = [
- {id:'maou',n:'魔王',w:46,hp:4320,atk:88,def:45,mag:88,mdef:45,spd:70,weak:'holy',resist:'dark',acts:1,rageActs:2,stunRes:0,
+ {id:'maou',n:'魔王',w:46,hp:4080,atk:88,def:45,mag:88,mdef:45,spd:70,weak:'holy',resist:'dark',acts:1,rageActs:2,stunRes:0,
   intro:'「よくぞ来た、愚かな者どもよ」',rageMsg:'魔王の 真の姿が あらわになった！',
   moves:[{n:'魔王の爪',t:'phys',p:1.45,w:3},{n:'闇の波動',t:'magAll',p:.7,el:'dark',w:2},{n:'黒い炎',t:'mag',p:1.8,w:2},{n:'無の波動',t:'dispel',w:1}]},
- {id:'dragon',n:'竜王',w:46,hp:4500,atk:96,def:60,mag:80,mdef:35,spd:50,weak:'ice',resist:'fire',acts:1,rageActs:2,stunRes:0,dragon:1,
+ {id:'dragon',n:'竜王',w:46,hp:4180,atk:96,def:60,mag:80,mdef:35,spd:50,weak:'ice',resist:'fire',acts:1,rageActs:2,stunRes:0,dragon:1,
   intro:'「グオオオオオ……！」',rageMsg:'竜王の 目が 赤く光った！ 逆鱗に触れた！',
   moves:[{n:'かみくだく',t:'phys',p:1.5,w:3},{n:'業火のブレス',t:'magAll',p:.8,w:3},{n:'尻尾なぎはらい',t:'physAll',p:.6,w:2},{n:'竜の咆哮',t:'roar',w:1}]},
- {id:'darkhero',n:'闇の勇者',w:8,hp:5050,atk:96,def:55,mag:92,mdef:55,spd:140,weak:'dark',resist:'holy',acts:2,rageActs:2,stunRes:.5,
+ {id:'darkhero',n:'闇の勇者',w:8,hp:4800,atk:96,def:55,mag:92,mdef:55,spd:140,weak:'dark',resist:'holy',acts:2,rageActs:2,stunRes:.5,
   intro:'「……かつて、俺も勇者と呼ばれていた」',rageMsg:'闇の勇者の 剣が 黒く燃え上がる！',
   moves:[{n:'闇の剣',t:'phys',p:1.45,w:3},{n:'ダークスラッシュ',t:'physAll',p:.55,w:2},{n:'黒い雷',t:'magAll',p:.65,w:2},{n:'闇の祈り',t:'bossHeal',p:.07,w:1}]},
 ];
@@ -396,7 +460,7 @@ function newBattle(classes, bossDef){
   const b = bossDef;
   const boss = {d:b, n:b.n, maxhp:b.hp, hp:b.hp, atk:b.atk, def:b.def, mag:b.mag, mdef:b.mdef, spd:b.spd,
     defDown:0, atkDown:0, poison:0, poisonT:0, stun:0, stunCD:0, rage:false};
-  return {party, boss, turn:1, maxHit:{v:0,who:'',sk:''}, total:0, over:false, win:false, rescued:false, lastAlive:4};
+  return {party, boss, turn:1, maxHit:{v:0,who:'',sk:''}, total:0, over:false, win:false, rescued:false, lastAlive:4, comboUsed:{}, combosDone:[]};
 }
 
 function aliveMembers(S){ return S.party.filter(m=>m.alive); }
@@ -424,7 +488,10 @@ function resolveTurn(S, cmds){
     if(o.kind==='p'){
       const m=S.party[o.i]; if(!m.alive) continue;
       if(m.stun){ m.stun=false; say(`${m.n}は すくんで 動けない！`); continue; }
-      let sk=m.c.sk[cmds[o.i]];
+      const cmd=cmds[o.i];
+      if(cmd==='skip') continue;
+      if(cmd && typeof cmd==='object'){ doCombo(S,m===S.party[o.i]?o.i:o.i,cmd,say); continue; }
+      let sk=m.c.sk[cmd];
       if(!skillUsable(S,m,sk)){ if(sk.t==='revive'){ sk=m.c.sk[0]; } else { say(`${m.n}は ${sk.n}！ しかし MPが たりない！`); continue; } }
       m.mp-=sk.mp;
       doSkill(S,m,o.i,sk,say);
@@ -472,6 +539,7 @@ function hitBoss(S,m,sk,raw,say,opt){
 function doSkill(S,m,idx,sk,say){
   const B=S.boss;
   const head=`${m.n}の ${sk.n}！`;
+  const sayHead=()=>{ if(!sk.noHead) say(head,'act',{idx,skill:sk}); };
   const physDmg=(mult)=>{
     let base=m.atk*atkMul(m)*sk.p*mult;
     const def=B.def*(B.defDown>0?.5:1);
@@ -483,7 +551,7 @@ function doSkill(S,m,idx,sk,say){
   };
   switch(sk.t){
     case 'phys': case 'steal': {
-      say(head,'act',{idx,skill:sk});
+      sayHead();
       let mult=1;
       if(m.focus){ mult*=2.2; m.focus=false; }
       if(sk.dragon && B.d.dragon) mult*=2;
@@ -500,7 +568,7 @@ function doSkill(S,m,idx,sk,say){
       break;
     }
     case 'mag': {
-      say(head,'act',{idx,skill:sk});
+      sayHead();
       let mult=elemMul(S,sk.el);
       if(mult>1) say(`${ELN[sk.el]}が 弱点を ついた！`);
       if(mult<1) say(`${ELN[sk.el]}は あまり効いていない…`);
@@ -510,31 +578,31 @@ function doSkill(S,m,idx,sk,say){
       hitBoss(S,m,sk,raw,say,{weak:mult>1});
       break;
     }
-    case 'fixed': { say(head,'act',{idx,skill:sk}); hitBoss(S,m,sk,sk.base*R(.85,1.15),say); break; }
-    case 'pct': { say(head,'act',{idx,skill:sk}); hitBoss(S,m,sk,Math.max(60,B.hp*sk.p),say); break; }
+    case 'fixed': { sayHead(); hitBoss(S,m,sk,sk.base*R(.85,1.15),say); break; }
+    case 'pct': { sayHead(); hitBoss(S,m,sk,Math.max(60,B.hp*sk.p),say); break; }
     case 'heal': {
-      say(head,'act',{idx,skill:sk}); const tg=lowest(S);
+      sayHead(); const tg=lowest(S);
       const h=Math.min(tg.maxhp-tg.hp, Math.round((m.mag*sk.p+sk.base)*R(.9,1.1)));
       tg.hp+=h; say(`${tg.n}の HPが ${h} 回復した！`,'heal',{idx:S.party.indexOf(tg),num:h}); break;
     }
     case 'healAll': {
-      say(head,'act',{idx,skill:sk});
+      sayHead();
       for(const tg of aliveMembers(S)){ const h=Math.min(tg.maxhp-tg.hp, Math.round((m.mag*sk.p+sk.base)*R(.9,1.1))); tg.hp+=h; }
       say(`味方全員の HPが 回復した！`,'healAll'); break;
     }
     case 'revive': {
-      say(head,'act',{idx,skill:sk}); const tg=S.party.find(x=>!x.alive);
+      sayHead(); const tg=S.party.find(x=>!x.alive);
       tg.alive=true; tg.hp=Math.round(tg.maxhp*sk.p); tg.stun=false; say(`${tg.n}が 生き返った！`,'heal',{idx:S.party.indexOf(tg),num:tg.hp}); break;
     }
-    case 'buffAtk': { say(head,'act',{idx,skill:sk}); for(const x of aliveMembers(S)) x.atkUp=3; say(`味方全員の 攻撃力が 上がった！`,'buff'); break; }
-    case 'buffDef': { say(head,'act',{idx,skill:sk}); for(const x of aliveMembers(S)) x.defUp=3; say(`味方全員が 守りに包まれた！`,'buff'); break; }
-    case 'regen': { say(head,'act',{idx,skill:sk}); for(const x of aliveMembers(S)) x.regen=3; say(`やさしい光が 味方を包む`,'buff'); break; }
-    case 'taunt': { say(head,'act',{idx,skill:sk}); m.taunt=2; say(`${m.n}は 敵の攻撃を 引きつけている！`,'buff'); break; }
-    case 'focus': { say(head,'act',{idx,skill:sk}); m.focus=true; say(`${m.n}は 力を ためている…`,'buff'); break; }
-    case 'selfHeal': { say(head,'act',{idx,skill:sk}); const h=Math.min(m.maxhp-m.hp,Math.round(m.maxhp*sk.p)); m.hp+=h; if(sk.atkUp) m.selfAtk=3; say(`${m.n}の HPが ${h} 回復！ 力が みなぎる！`,'heal',{idx,num:h}); break; }
-    case 'mpAll': { say(head,'act',{idx,skill:sk}); for(const x of aliveMembers(S)) if(x!==m) x.mp=Math.min(x.maxmp,x.mp+sk.base); say(`仲間の MPが 回復した！`,'buff'); break; }
-    case 'debuff': { say(head,'act',{idx,skill:sk}); secondary(S,sk,say,true); break; }
-    case 'run': { say(head,'act',{idx,skill:sk}); say(`しかし ラスボスからは 逃げられない！`); break; }
+    case 'buffAtk': { sayHead(); for(const x of aliveMembers(S)) x.atkUp=3; say(`味方全員の 攻撃力が 上がった！`,'buff'); break; }
+    case 'buffDef': { sayHead(); for(const x of aliveMembers(S)) x.defUp=3; say(`味方全員が 守りに包まれた！`,'buff'); break; }
+    case 'regen': { sayHead(); for(const x of aliveMembers(S)) x.regen=3; say(`やさしい光が 味方を包む`,'buff'); break; }
+    case 'taunt': { sayHead(); m.taunt=2; say(`${m.n}は 敵の攻撃を 引きつけている！`,'buff'); break; }
+    case 'focus': { sayHead(); m.focus=true; say(`${m.n}は 力を ためている…`,'buff'); break; }
+    case 'selfHeal': { sayHead(); const h=Math.min(m.maxhp-m.hp,Math.round(m.maxhp*sk.p)); m.hp+=h; if(sk.atkUp) m.selfAtk=3; say(`${m.n}の HPが ${h} 回復！ 力が みなぎる！`,'heal',{idx,num:h}); break; }
+    case 'mpAll': { sayHead(); for(const x of aliveMembers(S)) if(x!==m) x.mp=Math.min(x.maxmp,x.mp+sk.base); say(`仲間の MPが 回復した！`,'buff'); break; }
+    case 'debuff': { sayHead(); secondary(S,sk,say,true); break; }
+    case 'run': { sayHead(); say(`しかし ラスボスからは 逃げられない！`); break; }
     case 'nothing': {
       const lines=['あそんでいる','おどっている','昼寝をしている','ラスボスに 手を振っている','石を数えている','空を見上げている'];
       say(`${m.n}は ${lines[Math.floor(Math.random()*lines.length)]}`,'act',{idx,skill:sk});
@@ -542,20 +610,20 @@ function doSkill(S,m,idx,sk,say){
       break;
     }
     case 'gamble': {
-      say(head,'act',{idx,skill:sk}); const r=Math.random();
+      sayHead(); const r=Math.random();
       if(r<.2){ say(`大当たり！！`); hitBoss(S,m,sk,R(1100,1500),say,{crit:true}); }
       else if(r<.6){ hitBoss(S,m,sk,R(80,160),say); }
       else { say(`はずれ… 何も起きなかった`); }
       break;
     }
     case 'miracle': {
-      say(head,'act',{idx,skill:sk});
+      sayHead();
       if(Math.random()<.03){ say(`天が 応えた……！！ 奇跡が 起きた！`,'miracle'); hitBoss(S,m,sk,9999,say,{crit:true}); }
       else { const t=['しかし 何も起きなかった','祈りは とどかなかった…','どこかで 鳥が鳴いた']; say(t[Math.floor(Math.random()*t.length)]); }
       break;
     }
     case 'fortune': {
-      say(head,'act',{idx,skill:sk}); const r=Math.random();
+      sayHead(); const r=Math.random();
       if(r<.25){ say(`「太陽」のカード！ 光が 降りそそぐ`); hitBoss(S,m,sk,m.mag*2.8*R(.9,1.1),say); }
       else if(r<.5){ say(`「星」のカード！ 味方の傷が いえる`); for(const x of aliveMembers(S)) x.hp=Math.min(x.maxhp,x.hp+110); say(`味方全員の HPが 回復した！`,'healAll'); }
       else if(r<.7){ say(`「戦車」のカード！`); for(const x of aliveMembers(S)) x.atkUp=3; say(`味方全員の 攻撃力が 上がった！`,'buff'); }
@@ -867,11 +935,11 @@ const ART = (() => {
   // ---- 記録 ----
   const SKEY='lastboss_v1';
   let rec; try{ rec=JSON.parse(localStorage.getItem(SKEY))||{}; }catch(e){ rec={}; }
-  rec.bosses=rec.bosses||{}; rec.classes=rec.classes||{}; rec.plays=rec.plays||0; rec.bestHit=rec.bestHit||0;
+  rec.bosses=rec.bosses||{}; rec.classes=rec.classes||{}; rec.plays=rec.plays||0; rec.bestHit=rec.bestHit||0; rec.combos=rec.combos||{};
   const save=()=>{ try{ localStorage.setItem(SKEY,JSON.stringify(rec)); }catch(e){} };
   function renderTitleRec(){
     const seen=Object.keys(rec.classes).length;
-    $('titleRec').innerHTML = rec.plays ? '<div class="bossdex">'+BOSSES.map(b=>{ const r=rec.bosses[b.id]; return `<span class="${r?(r.win?'gold':''):'dim'}">${r?b.n:'？？？'}</span>`; }).join('')+`</div>しょくぎょう ずかん ${seen}/${CLASSES.length}` : '';
+    $('titleRec').innerHTML = rec.plays ? '<div class="bossdex">'+BOSSES.map(b=>{ const r=rec.bosses[b.id]; return `<span class="${r?(r.win?'gold':''):'dim'}">${r?b.n:'？？？'}</span>`; }).join('')+`</div>しょくぎょう ずかん ${seen}/${CLASSES.length}　れんけいわざ ${Object.keys(rec.combos).length}/${COMBOS.length}` : '';
   }
   renderTitleRec();
 
@@ -916,6 +984,8 @@ const ART = (() => {
     stun:()=>{ for(let i=0;i<4;i++) tone(i%2?1300:1000,.06,'square',.03,i*.07); },
     debuff:()=>tone(900,.3,'square',.04,0,200),
     poison:()=>{ for(let i=0;i<5;i++) tone(300+Math.random()*200,.05,'triangle',.05,i*.07); },
+    up:(v)=>melody(v===2?[[N.C5,.5],[N.G5,1]]:(v===3?[[N.C5,.5],[N.E5,.5],[N.G5,.5],[N.C6,1.5]]:[[N.C5,.25],[N.E5,.25],[N.G5,.25],[N.C6,.25],[N.E5*2,.25],[N.G5*2,1.5]]),v===4?520:440,'square',.05),
+    combo:()=>melody([[N.G4,.5],[N.D5,.5],[N.G5,.5],[0,.25],[N.G5,.25],[N.A5,.5],[N.B5,.5],[N.D5*2,2]],320,'square',.05),
     rescue:()=>melody([[N.G4,.5],[N.C5,.5],[N.E5,.5],[N.G5,1],[N.E5,.5],[N.G5,2],[0,.5],[N.A5,.5],[N.B5,.5],[N.C6,3]],280,'square',.05),
   };
 
@@ -943,32 +1013,47 @@ const ART = (() => {
 
   // ---- ルーレット ----
   let party=null, bossDef=null, S=null;
+  const RCOL={1:'#bdbdbd',2:'#6ab0ff',3:'#ffd84a',4:'#ff7ad0'};
+  const stars=r=>'★'.repeat(r);
   function startRoulette(){
     party=rollParty(); bossDef=rollBoss();
     if(QS.get('hero') && !party.includes(CLASSES[0])) party[0]=CLASSES[0];
     if(QS.get('boss')){ const b=BOSSES.find(x=>x.id===QS.get('boss')); if(b) bossDef=b; }
     show('roulette'); $('rMsg').innerHTML='ルーレットが まわっている……<br><span class="dim">（タップで はやおくり）</span>';
     const wrap=$('slots'); wrap.innerHTML='';
-    const els=party.map(()=>{ const d=document.createElement('div'); d.className='slot spin'; d.innerHTML='<span class="nm"></span><span class="st"></span>'; wrap.appendChild(d); return d; });
-    const stopAt=[1200,1900,2600,3300]; const last=[0,0,0,0];
-    let stopped=0, fast=false; const t0=performance.now();
+    const els=party.map(()=>{ const d=document.createElement('div'); d.className='slot spin'; d.innerHTML='<span class="nm"></span><span class="rr"></span><span class="st"></span>'; wrap.appendChild(d); return d; });
+    // レア度が高いほど止まるまで長くじらす
+    const stopAt=[]; let t=1000; party.forEach(c=>{ t+=600+(c.r-1)*450; stopAt.push(t); });
+    const last=[0,0,0,0], lvl=[0,0,0,0];
+    let stopped=0, fast=false, vt=0, prev=performance.now();
+    const upMsg={2:'<span style="color:#6ab0ff">青わく！ レア いじょう かくてい！</span>',3:'<span class="gold">金わく！！ 激レア いじょう かくてい！！</span>',4:'<span style="color:#ff7ad0">虹わく！？ 伝説 かくてい！！！</span>'};
+    const setLvl=(k,v)=>{ if(lvl[k]>=v) return; lvl[k]=v; const d=els[k]; d.classList.remove('f1','f2','f3','f4'); d.classList.add('f'+v); if(v>=2){ SE.up(v); $('rMsg').innerHTML=upMsg[v]; if(v>=3) flash(v===4?'#ff7ad0':'#ffd84a',v===4?3:1,50); } };
     const loop=(now)=>{
-      const el=now-t0;
+      vt+=(now-prev)*(fast?4:1); prev=now; const el=vt;
       els.forEach((d,k)=>{ if(k<stopped) return;
-        const remain=stopAt[k]-el; const iv= k===stopped && remain<700 ? 70+(700-Math.max(0,remain))*.35 : 70;
-        if(el-last[k]>iv){ last[k]=el; d.querySelector('.nm').textContent=CLASSES[Math.floor(Math.random()*CLASSES.length)].n; if(k===stopped) SE.tick(k); } });
-      while(stopped<4 && (fast || el>=stopAt[stopped])){ fix(stopped); stopped++; }
+        const remain=stopAt[k]-el, cur=k===stopped, r=party[k].r;
+        if(cur){ setLvl(k,1); if(r>=2&&remain<800) setLvl(k,2); if(r>=3&&remain<520) setLvl(k,3); if(r>=4&&remain<250) setLvl(k,4); }
+        const iv= cur && remain<700 ? 70+(700-Math.max(0,remain))*.35 : 70;
+        if(el-last[k]>iv){ last[k]=el; d.querySelector('.nm').textContent=CLASSES[Math.floor(Math.random()*CLASSES.length)].n; if(cur) SE.tick(k); } });
+      while(stopped<4 && el>=stopAt[stopped]){ fix(stopped); stopped++; }
       if(stopped<4) requestAnimationFrame(loop); else finish();
     };
     const fix=(k)=>{ const d=els[k], c=party[k]; d.classList.remove('spin'); d.querySelector('.nm').textContent=c.n;
+      const rr=d.querySelector('.rr'); rr.textContent=stars(c.r); rr.style.color=RCOL[c.r];
       d.querySelector('.st').innerHTML=`HP ${Math.round(c.hp*HP_MULT)}<br>MP ${c.mp}`;
-      rec.classes[c.id]=1;
-      if(c.id==='hero'){ d.classList.add('hero'); SE.hero(); flash('#fff',2,60); } else SE.stop(); };
+      const isNew=!rec.classes[c.id]; rec.classes[c.id]=1;
+      if(c.id==='hero'){ d.classList.add('hero'); SE.hero(); flash('#fff',2,60); }
+      else if(c.r===3){ SE.hero(); }
+      else SE.stop();
+      $('rMsg').innerHTML=`${c.n}（<span style="color:${RCOL[c.r]}">${RARITY_NAME[c.r]}</span>）が きた！`+(isNew?' <span class="red">NEW</span>':''); };
     const finish=async()=>{
       $('roulette').onclick=null; save();
-      const hasHero=party.some(c=>c.id==='hero');
-      $('rMsg').innerHTML = hasHero ? '<span class="gold">なんと！ 勇者が なかまに くわわった！</span>' : 'この 4にんで ラスボスに いどむ！';
-      await sleep(hasHero?2200:1300);
+      const hasHero=party.some(c=>c.id==='hero'), best=Math.max(...party.map(c=>c.r));
+      const hasCombo=COMBOS.some(c=>party.some(x=>x.id===c.a)&&party.some(x=>x.id===c.b));
+      let m = hasHero ? '<span class="gold">なんと！ 勇者が なかまに くわわった！</span>' : (best>=3 ? '<span class="gold">激レアしょくぎょうが きた！</span>' : 'この 4にんで ラスボスに いどむ！');
+      if(hasCombo) m+='<br><span style="color:#ff7ad0">……なにかが おこりそうな よかん。</span>';
+      $('rMsg').innerHTML=m;
+      await sleep(hasHero?2400:(hasCombo||best>=3?2000:1300));
       encounter();
     };
     $('roulette').onclick=()=>{ fast=true; };
@@ -1265,8 +1350,21 @@ const ART = (() => {
     '氷結剣':()=>slashFx({pal:PAL.ice,w:3}).then(()=>iceFx()),'雷光剣':()=>slashFx({pal:PAL.thunder,w:3}).then(()=>thunderFx({slash:true})),'聖光刃':()=>crossFx({pal:PAL.holy,w:4,len:58}).then(()=>holyFx({big:true})),
     '重力球':()=>gravityFx(),'くわでなぐる':()=>bonkFx(),'木の棒投げ':()=>stickFx(),
   };
+  const allCols=()=>S.party.map((m,i)=>i).filter(i=>S.party[i].alive);
+  const COMBO_FX={
+    kagezuki:()=>iaiFx().then(()=>darkFx()), furusato:()=>{ allCols().forEach(i=>pillarCol(i)); return sparkleCols(allCols(),PAL.holy,30,true); },
+    tenpen:()=>Promise.all([meteorFx(),thunderFx()]), seiiki:()=>{ allCols().forEach(i=>pillarCol(i)); return shieldCols(allCols(),'#fff'); },
+    souha:()=>slashFx({pal:Math.random()<.5?PAL.blood:PAL.steel,w:3}), seijun:()=>shieldCols(allCols(),'#ffd84a'),
+    kariutage:()=>Math.random()<.5?arrowFx():clawFx(), dairyaku:()=>Promise.all([coinsFx(),cannonFx()]),
+    stage:()=>Promise.all([notesFx(),heartsFx()]), tenchi:()=>lanceFx().then(()=>{ SE.boom(); shake(); return explodeFx({r:44}); }),
+    meian:()=>crossFx({pal:PAL.dark,w:4,len:58}).then(()=>crossFx({pal:PAL.holy,w:4,len:58})), kindan:()=>{ SE.boom(); return explodeFx({r:36,pal:PAL.poison}).then(()=>poisonFx()); },
+    ikkaku:()=>coinsFx().then(()=>{ SE.boom(); return explodeFx({r:46,pal:PAL.gold}); }), robata:()=>Promise.all([sparkleCols(allCols(),PAL.heal,26,true),arrowsUpCols(allCols(),'#ff6060')]),
+    unmei:()=>cardFlipFx().then(()=>clockFx()), hikari:()=>beamFx(), kenjin:()=>holyFx({big:true}).then(()=>crossFx({pal:PAL.holy,w:5,len:62})),
+    yamiyo:()=>darkFx().then(()=>pierceFx()), butou:()=>punchFx({big:Math.random()<.4}), senjou:()=>Promise.all([sparkleCols(allCols(),PAL.heal,26,true),sparkleCols(allCols(),['#fff','#6ad0ff'],26,true)]),
+  };
   // 技を出した直後（ダメージ以外の技）
   function actFx(sk,idx){
+    if(sk.combo) return sk.dmg ? null : COMBO_FX[sk.id]();
     const all=S.party.map((m,i)=>i).filter(i=>S.party[i].alive);
     switch(sk.t){
       case 'buffAtk': SE.buff(); return arrowsUpCols(all,'#ff6060');
@@ -1295,6 +1393,7 @@ const ART = (() => {
   function hitFx(sk,e,actor){
     if(e.small) return poisonFx();
     if(!sk) return punchFx();
+    if(sk.combo) return COMBO_FX[sk.id]();
     const f=SKFX[sk.n];
     let p = f ? f() : (sk.t==='mag' ? fireFx() : slashFx());
     if(sk.drain && actor>=0) p=p.then(()=>drainFx(actor));
@@ -1317,23 +1416,29 @@ const ART = (() => {
 
   if(QS.get('fxtest')) window.__fx={SKFX,actFx,bossFx,fxGeom,get S(){return S;}};
   // ---- コマンド選択 ----
-  let cmds=[], cur=0;
-  function beginSelect(){ cmds=[]; cur=-1; nextMember(); }
+  let cmds=[], cur=0, skipSet=new Set();
+  const blocked=k=>!S.party[k].alive || S.party[k].stun || skipSet.has(k);
+  function beginSelect(){ cmds=[]; cur=-1; skipSet=new Set(); nextMember(); }
   function nextMember(){
     cur++;
-    while(cur<4 && (!S.party[cur].alive || S.party[cur].stun)){ cmds[cur]=0; cur++; }
-    if(cur>=4){ S.party.forEach((m,i)=>$('pc'+i).classList.remove('active')); $('cmd').classList.add('hidden'); runTurn(); return; }
+    while(cur<4 && blocked(cur)){ if(!skipSet.has(cur)) cmds[cur]=0; cur++; }
+    if(cur>=4){ S.party.forEach((m,i)=>$('pc'+i).classList.remove('active')); $('cmd').classList.add('hidden'); $('bottom').classList.remove('tall'); runTurn(); return; }
     renderCmd();
   }
-  function prevMember(){ let k=cur-1; while(k>=0 && (!S.party[k].alive || S.party[k].stun)) k--; if(k<0) return; cur=k; SE.cursor(); renderCmd(); }
+  function prevMember(){ let k=cur-1; while(k>=0 && blocked(k)) k--; if(k<0) return; cur=k;
+    if(cmds[k] && typeof cmds[k]==='object'){ skipSet.delete(cmds[k].j); cmds[cmds[k].j]=0; } SE.cursor(); renderCmd(); }
   function renderCmd(){
     S.party.forEach((m,i)=>$('pc'+i).classList.toggle('active',i===cur));
     const m=S.party[cur];
-    let canBack=false; for(let k=cur-1;k>=0;k--) if(S.party[k].alive&&!S.party[k].stun){ canBack=true; break; }
-    const c=$('cmd'); c.classList.remove('hidden');
-    c.innerHTML=`<div class="q"><span class="gold">${m.n}の こうどう</span>${canBack?'<button id="backBtn">もどる</button>':''}</div><div class="sk">`+
+    let canBack=false; for(let k=cur-1;k>=0;k--) if(!blocked(k)){ canBack=true; break; }
+    const cb=findCombo(S,cur);
+    const c=$('cmd'); c.classList.remove('hidden'); $('bottom').classList.toggle('tall',!!cb);
+    let comboBtn='';
+    if(cb){ const known=rec.combos[cb.c.id]; comboBtn=`<button class="combo" id="comboBtn">★ 連携技：${known?cb.c.n:'？？？'}<small>（${S.party[cb.j].n}と いっしょに 1回だけ）</small></button>`; }
+    c.innerHTML=`<div class="q"><span class="gold">${m.n}の こうどう</span>${canBack?'<button id="backBtn">もどる</button>':''}</div>${comboBtn}<div class="sk">`+
       m.c.sk.map((sk,k)=>`<button data-k="${k}" ${skillUsable(S,m,sk)?'':'disabled'}>${sk.n}${sk.mp?`<span class="mp">${sk.mp}</span>`:''}<small>${sk.d}</small></button>`).join('')+'</div>';
     c.querySelectorAll('.sk button').forEach(b=>b.onclick=()=>{ cmds[cur]=+b.dataset.k; SE.cursor(); nextMember(); });
+    if(cb) $('comboBtn').onclick=()=>{ cmds[cur]={combo:cb.c.id,j:cb.j}; cmds[cb.j]='skip'; skipSet.add(cb.j); SE.up(2); nextMember(); };
     if(canBack) $('backBtn').onclick=prevMember;
   }
 
@@ -1345,10 +1450,10 @@ const ART = (() => {
   async function runTurn(){
     clearMsg(); fxGeom();
     const ev=resolveTurn(S,cmds);
-    let lastWasAct=false, curSkill=null, curActor=-1, fxDone=false;
+    let lastWasAct=false, curSkill=null, curActor=-1, fxDone=false, newCombo=false;
     for(const e of ev){
       if(e.fx==='act' && !lastWasAct) clearMsg();
-      lastWasAct = e.fx==='act';
+      lastWasAct = e.fx==='act' || e.fx==='comboPre';
       // 文字を出す前の演出
       switch(e.fx){
         case 'act': curSkill=e.skill||null; curActor=e.idx; if($('pc'+e.idx)) cls($('pc'+e.idx),'acting'); SE.cursor(); break;
@@ -1356,6 +1461,7 @@ const ART = (() => {
         case 'rescuePre': if(e.text.startsWith('その時')){ clearMsg(); $('battle').classList.add('dark'); } break;
         case 'rescue': $('battle').classList.remove('dark'); await flash('#fff',3,70); buildStatus(); SE.rescue(); cls($('pc'+e.idx),'herojoin'); pillarCol(e.idx); break;
         case 'rage': SE.rage(); await flash('#c00',3,80); break;
+        case 'comboPre': clearMsg(); newCombo=!rec.combos[e.combo]; rec.combos[e.combo]=1; save(); SE.combo(); cls($('pc'+e.idx),'herojoin'); cls($('pc'+e.j),'herojoin'); await flash('#ffd84a',2,60); await flash('#ff7ad0',1,60); break;
         case 'crit': await hitFx(curSkill,e,curActor); fxDone=true; SE.crit(); await flash('#fff', e.big?4:2, 45); break;
         case 'miracle': SE.hero(); await flash('#fff',4,60); break;
         case 'bossHit': if(!fxDone) await hitFx(curSkill,e,curActor); fxDone=false; break;
@@ -1376,6 +1482,7 @@ const ART = (() => {
       renderSnap(e.snap);
       await typeLine(e.text);
       // 文字のあとの演出
+      if(e.fx==='act' && e.skill && e.skill.combo && newCombo){ newCombo=false; SE.hero(); await typeLine(`★ 連携技を はっけん！（${Object.keys(rec.combos).length}/${COMBOS.length}）`); await hold(500); }
       if(e.fx==='act' && e.skill){ const p=actFx(e.skill,e.idx); if(p) await p; }
       if(e.fx==='bossAct'){ const p=bossFx(e); if(p) await p; }
       let w=e.fx==='act'?200:600;
@@ -1416,6 +1523,7 @@ const ART = (() => {
     L.push(`<div class="row"><span>MVP</span><span class="v">${mvp.n}</span></div>`);
     if(S.win&&br.best) L.push(`<div class="row"><span>${bossDef.n} さいそく</span><span class="v">${br.best}ターン${newBest?' <span class="red blink">NEW</span>':''}</span></div>`);
     if(S.rescued) L.push(`<div class="gold" style="text-align:center">ピンチに 勇者が かけつけた！</div>`);
+    if(S.combosDone.length) L.push(`<div style="text-align:center;color:#ff7ad0">連携技「${S.combosDone.map(id=>COMBOS.find(c=>c.id===id).n).join('」「')}」</div>`);
     L.push(`<div style="margin-top:6px">しょうごう：<span class="gold">${title()}</span></div>`);
     L.push(`<div class="dim" style="font-size:13px">パーティ：${S.party.map(m=>m.n).join('・')}</div>`);
     $('rMain').innerHTML=L.map(h=>`<div class="line">${h}</div>`).join('');
@@ -1425,13 +1533,14 @@ const ART = (() => {
     else if(unbeaten.length) tease=`まだ たおしていない ボス：<span class="gold">${unbeaten.map(b=>b.n).join('・')}</span><br>つぎの パーティなら かてるかも？`;
     else tease=`3たいの ラスボスを すべて たおした！<br>つぎは さいそくターンと 勇者いりパーティを めざせ！`;
     const seen=Object.keys(rec.classes).length;
-    $('rTease').innerHTML=tease+`<div class="dim" style="font-size:12px;margin-top:4px">しょくぎょう ずかん ${seen}/${CLASSES.length}${rec.classes.hero?'':'（勇者 みはっけん）'}</div>`;
+    $('rTease').innerHTML=tease+`<div class="dim" style="font-size:12px;margin-top:4px">しょくぎょう ずかん ${seen}/${CLASSES.length}${rec.classes.hero?'':'（勇者 みはっけん）'}<br>れんけいわざ ${Object.keys(rec.combos).length}/${COMBOS.length}（かくし わざは まだ ある……）</div>`;
     $('rTease').style.visibility='hidden'; $('rMenu').style.visibility='hidden';
     // シェア文
     const pl=S.party.map(m=>m.i+m.n).join(' ');
     shareText = S.win
       ? `【ラスボスルーレット】\n${bossDef.n}を ${turns}ターンで討伐！\n最大ダメージ ${mh.v}（${mh.who}「${mh.sk}」）\n称号：${title()}\nパーティ：${pl}`
       : `【ラスボスルーレット】\n${bossDef.n}に挑んで全滅…（残りHP ${hpLeft}%）\n最大ダメージ ${mh.v}（${mh.who}「${mh.sk}」）\nパーティ：${pl}`;
+    if(S.combosDone.length) shareText+=`\n連携技「${S.combosDone.map(id=>COMBOS.find(c=>c.id===id).n).join('」「')}」発動！`;
     if(S.rescued) shareText+='\n※ピンチに勇者が駆けつけた！';
     if(bossDef.id==='darkhero') shareText+='\n※幻のボス「闇の勇者」に遭遇！';
     shareText+=`\n#${HASHTAG}\n`;
