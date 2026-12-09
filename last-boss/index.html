@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>ラスボスルーレット</title>
+<title>いきなりラスボスRPG</title>
 <meta name="description" content="ルーレットで決まる4人パーティで、いきなりラスボス戦！30職業×3ボスのレトロRPGバトル">
-<meta property="og:title" content="ラスボスルーレット">
+<meta property="og:title" content="いきなりラスボスRPG">
 <meta property="og:description" content="ルーレットで決まる4人パーティで、いきなりラスボス戦！30職業×3ボスのレトロRPGバトル">
 <meta name="twitter:card" content="summary">
 <meta property="og:url" content="https://yamada-art.github.io/play/last-boss/">
@@ -35,7 +35,7 @@
   a.menu{text-decoration:none}
 
   /* タイトル */
-  #title h1{font-size:40px;line-height:1.25;margin:0 0 6px;color:#ffd84a;letter-spacing:4px;font-weight:normal;text-shadow:4px 4px 0 #a01818;text-align:center}
+  #title h1{font-size:36px;line-height:1.25;margin:0 0 6px;color:#ffd84a;letter-spacing:4px;font-weight:normal;text-shadow:4px 4px 0 #a01818;text-align:center}
   #title .sub{font-size:15px;margin:10px 0 22px;line-height:1.8;text-align:center}
   #title .how{font-size:14px;text-align:left;width:min(88vw,340px);margin-bottom:22px}
   #title .press{font-size:20px;width:auto;margin-top:4px}
@@ -145,7 +145,7 @@
 
 <!-- タイトル -->
 <div id="title" class="screen">
-  <h1>ラスボス<br>ルーレット</h1>
+  <h1>いきなり<br>ラスボスRPG</h1>
   <div class="sub">パーティは ルーレットで きまる。<br>そして いきなり ラスボスせん。</div>
   <div class="how win">
     ・30しょくぎょうから 4にんが きまる<br>
@@ -922,7 +922,7 @@ const ART = (() => {
 // ============================================================
 (() => {
   const SHARE_URL = 'https://yamada-art.github.io/play/last-boss/';
-  const HASHTAG = 'ラスボスルーレット';
+  const HASHTAG = 'いきなりラスボスRPG';
   const $=id=>document.getElementById(id);
   const screens=['title','roulette','battle','result'];
   const show=id=>screens.forEach(s=>$(s).classList.toggle('hidden',s!==id));
@@ -1016,7 +1016,7 @@ const ART = (() => {
   const RCOL={1:'#bdbdbd',2:'#6ab0ff',3:'#ffd84a',4:'#ff7ad0'};
   const stars=r=>'★'.repeat(r);
   function startRoulette(){
-    party=rollParty(); bossDef=rollBoss();
+    party=rollParty(); bossDef=rollBoss(); chainPrev=null;
     if(QS.get('hero') && !party.includes(CLASSES[0])) party[0]=CLASSES[0];
     if(QS.get('boss')){ const b=BOSSES.find(x=>x.id===QS.get('boss')); if(b) bossDef=b; }
     show('roulette'); $('rMsg').innerHTML='ルーレットが まわっている……<br><span class="dim">（タップで はやおくり）</span>';
@@ -1101,11 +1101,27 @@ const ART = (() => {
     $('cmd').classList.add('hidden');
     resize(); if(!animOn){ animOn=true; requestAnimationFrame(draw); }
   }
+  // 魔王・竜王を倒したあと、最初の出現率と同じ確率で闇の勇者が連戦で現れる
+  const DARK=BOSSES.find(b=>b.id==='darkhero');
+  const CHAIN_RATE = QS.get('chain') ? 1 : DARK.w/BOSSES.reduce((a,b)=>a+b.w,0);
+  let chainPrev=null;
+  function recordWin(){ const br=rec.bosses[bossDef.id]; br.win=(br.win||0)+1; let nb=false; if(!br.best||S.turn<br.best){ br.best=S.turn; nb=true; } save(); return nb; }
+  async function chainToDark(){
+    const nb=recordWin();
+    chainPrev={id:bossDef.id, n:bossDef.n, turns:S.turn, maxHit:Object.assign({},S.maxHit), total:S.total, combos:S.combosDone.slice(), rescued:S.rescued, newBest:nb};
+    party=S.party.map(m=>m.c);
+    clearMsg(); await hold(400);
+    SE.rare(); shake(); await flash('#6a18a8',3,80);
+    await typeLine('……！？'); await hold(400);
+    await typeLine('なにかが ちかづいてくる……！'); shake(); await hold(900);
+    bossDef=DARK; encounter();
+  }
   async function intro(){
     if(bossDef.id==='darkhero'){ await typeLine('……ようすが おかしい。'); await hold(500); SE.rare(); }
     bossVisible=true; revealT=1; SE.boss();
     await typeLine(`${bossDef.n}が あらわれた！`); await hold(500);
     await typeLine(bossDef.intro); await hold(900);
+    if(chainPrev){ clearMsg(); SE.heal(); fxGeom(); sparkleCols(S.party.map((m,i)=>i),PAL.heal,26,true); await typeLine('パーティの HPと MPが ぜんかいふく した！'); await hold(900); }
     beginSelect();
   }
   function resize(){ const r=$('stage').getBoundingClientRect(); cv.width=Math.max(1,Math.floor(r.width)); cv.height=Math.max(1,Math.floor(r.height)); }
@@ -1493,37 +1509,44 @@ const ART = (() => {
       await hold(w);
     }
     renderSnap(snap(S)); renderTurn();
-    if(S.over){ showResult(); return; }
+    if(S.over){ if(S.win && bossDef.id!=='darkhero' && !chainPrev && Math.random()<CHAIN_RATE) chainToDark(); else showResult(); return; }
     beginSelect();
   }
 
   // ---- リザルト ----
   function title(){
+    if(S.win && chainPrev) return '闇をも払う者';
     if(S.win){ const t=S.turn; if(t<=6) return '伝説のパーティ'; if(t<=9) return '英雄たち'; if(t<=13) return '歴戦の勇士'; return 'ねばり勝ち'; }
     const r=S.boss.hp/S.boss.maxhp; if(r<.15) return 'あと一歩だった'; if(r<.5) return '健闘むなしく'; return 'ラスボスの壁は厚い';
   }
   let shareText='';
   async function showResult(){
     animOn=false; rec.plays++; document.querySelectorAll('.pop').forEach(d=>d.remove());
-    const br=rec.bosses[bossDef.id]; const turns=S.turn;
+    const br=rec.bosses[bossDef.id]; const turns=S.turn, CP=chainPrev;
     let newBest=false, newHit=false;
-    if(S.win){ br.win=(br.win||0)+1; if(!br.best||turns<br.best){ br.best=turns; newBest=true; } }
-    if(S.maxHit.v>rec.bestHit){ rec.bestHit=S.maxHit.v; newHit=rec.plays>1; }
+    if(S.win) newBest=recordWin();
+    // 連戦のときは2戦分をまとめる
+    const mh = CP && CP.maxHit.v>S.maxHit.v ? CP.maxHit : S.maxHit;
+    const total = S.total + (CP?CP.total:0);
+    const combosAll = (CP?CP.combos:[]).concat(S.combosDone);
+    const rescuedAny = S.rescued || (CP&&CP.rescued);
+    if(mh.v>rec.bestHit){ rec.bestHit=mh.v; newHit=rec.plays>1; }
     save();
     const res=$('result'); res.classList.toggle('lose',!S.win); show('result'); res.scrollTop=0;
     const mvp=S.party.slice().sort((a,b)=>b.dmgDealt-a.dmgDealt)[0];
-    const mh=S.maxHit, hpLeft=Math.ceil(100*S.boss.hp/S.boss.maxhp);
+    const hpLeft=Math.ceil(100*S.boss.hp/S.boss.maxhp);
     const L=[];
     L.push(`<div class="hd">― せんとう けっか ―</div>`);
+    if(CP) L.push(`<div style="text-align:center">${CP.n}を ${CP.turns}ターンで げきは！<br><span style="color:#c77dff">→ まぼろしの ボス 闇の勇者 しゅつげん！</span></div>`);
     L.push(`<div class="big">${S.win?`${bossDef.n}を たおした！`:'ぜんめつ……'}</div>`);
-    L.push(`<div class="row"><span>かかった ターン</span><span class="v">${turns}</span></div>`);
+    L.push(`<div class="row"><span>かかった ターン</span><span class="v">${CP?CP.turns+'＋'+turns:turns}</span></div>`);
     L.push(`<div class="row"><span>さいだい ダメージ</span><span class="v">${mh.v}</span></div>${mh.v?`<div class="sub2">${mh.who}「${mh.sk}」${newHit?' <span class="red blink">じこベスト！</span>':''}</div>`:''}`);
-    L.push(`<div class="row"><span>あたえた ダメージ</span><span class="v">${S.total}</span></div>`);
+    L.push(`<div class="row"><span>あたえた ダメージ</span><span class="v">${total}</span></div>`);
     if(!S.win) L.push(`<div class="row"><span>ボスの のこりHP</span><span class="v">${hpLeft}%</span></div>`);
     L.push(`<div class="row"><span>MVP</span><span class="v">${mvp.n}</span></div>`);
     if(S.win&&br.best) L.push(`<div class="row"><span>${bossDef.n} さいそく</span><span class="v">${br.best}ターン${newBest?' <span class="red blink">NEW</span>':''}</span></div>`);
-    if(S.rescued) L.push(`<div class="gold" style="text-align:center">ピンチに 勇者が かけつけた！</div>`);
-    if(S.combosDone.length) L.push(`<div style="text-align:center;color:#ff7ad0">連携技「${S.combosDone.map(id=>COMBOS.find(c=>c.id===id).n).join('」「')}」</div>`);
+    if(rescuedAny) L.push(`<div class="gold" style="text-align:center">ピンチに 勇者が かけつけた！</div>`);
+    if(combosAll.length) L.push(`<div style="text-align:center;color:#ff7ad0">連携技「${combosAll.map(id=>COMBOS.find(c=>c.id===id).n).join('」「')}」</div>`);
     L.push(`<div style="margin-top:6px">しょうごう：<span class="gold">${title()}</span></div>`);
     L.push(`<div class="dim" style="font-size:13px">パーティ：${S.party.map(m=>m.n).join('・')}</div>`);
     $('rMain').innerHTML=L.map(h=>`<div class="line">${h}</div>`).join('');
@@ -1537,12 +1560,18 @@ const ART = (() => {
     $('rTease').style.visibility='hidden'; $('rMenu').style.visibility='hidden';
     // シェア文
     const pl=S.party.map(m=>m.i+m.n).join(' ');
-    shareText = S.win
-      ? `【ラスボスルーレット】\n${bossDef.n}を ${turns}ターンで討伐！\n最大ダメージ ${mh.v}（${mh.who}「${mh.sk}」）\n称号：${title()}\nパーティ：${pl}`
-      : `【ラスボスルーレット】\n${bossDef.n}に挑んで全滅…（残りHP ${hpLeft}%）\n最大ダメージ ${mh.v}（${mh.who}「${mh.sk}」）\nパーティ：${pl}`;
-    if(S.combosDone.length) shareText+=`\n連携技「${S.combosDone.map(id=>COMBOS.find(c=>c.id===id).n).join('」「')}」発動！`;
-    if(S.rescued) shareText+='\n※ピンチに勇者が駆けつけた！';
-    if(bossDef.id==='darkhero') shareText+='\n※幻のボス「闇の勇者」に遭遇！';
+    if(CP){
+      shareText = `【いきなりラスボスRPG】\n${CP.n}を ${CP.turns}ターンで討伐！\n` + (S.win
+        ? `さらに幻のボス「闇の勇者」も ${turns}ターンで討伐！！`
+        : `しかし幻のボス「闇の勇者」が現れ全滅…（残りHP ${hpLeft}%）`) + `\n最大ダメージ ${mh.v}（${mh.who}「${mh.sk}」）\nパーティ：${pl}`;
+    } else {
+      shareText = S.win
+        ? `【いきなりラスボスRPG】\n${bossDef.n}を ${turns}ターンで討伐！\n最大ダメージ ${mh.v}（${mh.who}「${mh.sk}」）\n称号：${title()}\nパーティ：${pl}`
+        : `【いきなりラスボスRPG】\n${bossDef.n}に挑んで全滅…（残りHP ${hpLeft}%）\n最大ダメージ ${mh.v}（${mh.who}「${mh.sk}」）\nパーティ：${pl}`;
+      if(bossDef.id==='darkhero') shareText+='\n※幻のボス「闇の勇者」に遭遇！';
+    }
+    if(combosAll.length) shareText+=`\n連携技「${combosAll.map(id=>COMBOS.find(c=>c.id===id).n).join('」「')}」発動！`;
+    if(rescuedAny) shareText+='\n※ピンチに勇者が駆けつけた！';
     shareText+=`\n#${HASHTAG}\n`;
     $('shareBtn').href=`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(SHARE_URL||location.href.split('#')[0])}`;
     // 1行ずつ表示
