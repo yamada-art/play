@@ -202,23 +202,23 @@ const CLASSES = [
   {n:'勇気の一閃',mp:26,t:'phys',p:3.8,el:'holy',crit:.2,d:'勇者だけの必殺剣'}]},
  {id:'warrior',n:'戦士',i:'🪓',w:6,hp:340,mp:12,atk:115,def:90,mag:10,spd:50,sk:[
   {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
-  {n:'かぶとわり',mp:0,t:'phys',p:1.2,dd:1,d:'攻撃＋敵の守備ダウン'},
-  {n:'もろば斬り',mp:0,t:'phys',p:2.6,self:.15,d:'大ダメージ、自分も傷つく'},
-  {n:'におうだち',mp:4,t:'taunt',d:'2ターン敵の攻撃を引きつける'}]},
+  {n:'兜くだき',mp:0,t:'phys',p:1.2,dd:1,d:'攻撃＋敵の守備ダウン'},
+  {n:'渾身斬り',mp:0,t:'phys',p:2.6,self:.15,d:'大ダメージ、自分も傷つく'},
+  {n:'盾になる',mp:4,t:'taunt',d:'2ターン敵の攻撃を引きつける'}]},
  {id:'mage',n:'魔法使い',i:'🧙',w:6,hp:170,mp:120,atk:30,def:30,mag:125,spd:70,sk:[
   {n:'つえでなぐる',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
-  {n:'フレイム',mp:6,t:'mag',p:1.7,el:'fire',d:'炎の魔法'},
-  {n:'ブリザード',mp:6,t:'mag',p:1.7,el:'ice',d:'氷の魔法'},
-  {n:'メテオ',mp:24,t:'mag',p:3.3,el:'fire',d:'隕石を落とす大魔法'}]},
+  {n:'火炎球',mp:6,t:'mag',p:1.7,el:'fire',d:'炎の魔法'},
+  {n:'吹雪',mp:6,t:'mag',p:1.7,el:'ice',d:'氷の魔法'},
+  {n:'隕石落とし',mp:24,t:'mag',p:3.3,el:'fire',d:'隕石を落とす大魔法'}]},
  {id:'priest',n:'僧侶',i:'🙏',w:6,hp:220,mp:110,atk:50,def:60,mag:90,spd:60,sk:[
   {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
   {n:'ヒール',mp:5,t:'heal',p:1.5,base:60,d:'一番弱った味方を回復'},
   {n:'ヒールオール',mp:14,t:'healAll',p:0.8,base:45,d:'味方全員を回復'},
-  {n:'リザレクト',mp:18,t:'revive',p:.5,d:'倒れた味方を復活'}]},
+  {n:'蘇生の祈り',mp:18,t:'revive',p:.5,d:'倒れた味方を復活'}]},
  {id:'monk',n:'武闘家',i:'🥋',w:6,hp:280,mp:20,atk:120,def:50,mag:10,spd:110,sk:[
-  {n:'せいけんづき',mp:0,t:'phys',p:1.0,crit:.15,d:'会心が出やすい'},
-  {n:'百烈拳',mp:5,t:'phys',p:.55,hits:5,d:'5回連続攻撃'},
-  {n:'気合いため',mp:0,t:'focus',d:'次の攻撃が2.2倍'},
+  {n:'鉄拳',mp:0,t:'phys',p:1.0,crit:.15,d:'会心が出やすい'},
+  {n:'連打拳',mp:5,t:'phys',p:.55,hits:5,d:'5回連続攻撃'},
+  {n:'闘気ため',mp:0,t:'focus',d:'次の攻撃が2.2倍'},
   {n:'爆裂脚',mp:8,t:'phys',p:2.4,d:'強烈なけり'}]},
  {id:'thief',n:'盗賊',i:'🦹',w:6,hp:220,mp:40,atk:95,def:40,mag:20,spd:120,sk:[
   {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
@@ -232,14 +232,14 @@ const CLASSES = [
   {n:'鉄壁の陣',mp:10,t:'buffDef',d:'3ターン味方の被ダメ40%減'}]},
  {id:'hunter',n:'狩人',i:'🏹',w:6,hp:230,mp:40,atk:110,def:45,mag:20,spd:95,sk:[
   {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
-  {n:'ねらいうち',mp:5,t:'phys',p:1.9,crit:.45,d:'会心率が高い一射'},
-  {n:'さみだれうち',mp:7,t:'phys',p:.5,hits:4,d:'4連射'},
+  {n:'狙撃',mp:5,t:'phys',p:1.9,crit:.45,d:'会心率が高い一射'},
+  {n:'連射の矢',mp:7,t:'phys',p:.5,hits:4,d:'4連射'},
   {n:'ドラゴンキラー',mp:7,t:'phys',p:1.5,dragon:1,d:'竜系に2倍ダメージ'}]},
  {id:'sage',n:'賢者',i:'📖',w:6,hp:230,mp:110,atk:50,def:55,mag:110,spd:70,sk:[
   {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
-  {n:'ライトニング',mp:8,t:'mag',p:1.8,el:'thunder',d:'雷の魔法'},
+  {n:'雷撃',mp:8,t:'mag',p:1.8,el:'thunder',d:'雷の魔法'},
   {n:'ヒールオール',mp:14,t:'healAll',p:.85,base:45,d:'味方全員を回復'},
-  {n:'マジックバリア',mp:10,t:'buffDef',d:'3ターン味方の被ダメ40%減'}]},
+  {n:'守りの結界',mp:10,t:'buffDef',d:'3ターン味方の被ダメ40%減'}]},
  {id:'dancer',n:'踊り子',i:'💃',w:6,hp:190,mp:60,atk:75,def:40,mag:60,spd:115,sk:[
   {n:'ダンスキック',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
   {n:'はげましの舞',mp:8,t:'buffAtk',d:'3ターン味方の攻撃1.4倍'},
@@ -254,7 +254,7 @@ const CLASSES = [
   {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
   {n:'居合斬り',mp:5,t:'phys',p:2.0,crit:.3,d:'会心が出やすい'},
   {n:'燕返し',mp:5,t:'phys',p:1.1,hits:2,d:'2回斬り'},
-  {n:'斬鉄剣',mp:16,t:'phys',p:3.3,ign:1,d:'守備を無視する奥義'}]},
+  {n:'断鋼の太刀',mp:16,t:'phys',p:3.3,ign:1,d:'守備を無視する奥義'}]},
  {id:'ninja',n:'忍者',i:'🥷',w:6,hp:230,mp:50,atk:108,def:45,mag:55,spd:135,sk:[
   {n:'しゅりけん',mp:0,t:'phys',p:.65,hits:2,d:'2回攻撃'},
   {n:'火遁の術',mp:6,t:'mag',p:1.6,el:'fire',d:'炎の忍術'},
@@ -263,28 +263,28 @@ const CLASSES = [
  {id:'alchemist',n:'錬金術師',i:'⚗️',w:6,hp:200,mp:70,atk:50,def:50,mag:95,spd:65,sk:[
   {n:'フラスコ投げ',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
   {n:'爆薬調合',mp:8,t:'mag',p:2.0,el:'fire',d:'爆発でダメージ'},
-  {n:'エリクサー',mp:18,t:'heal',p:0,base:9999,d:'一番弱った味方を全回復'},
+  {n:'秘薬調合',mp:18,t:'heal',p:0,base:9999,d:'一番弱った味方を全回復'},
   {n:'酸の霧',mp:8,t:'debuff',dd:1,poison:60,d:'敵の守備ダウン＋毒'}]},
  {id:'dragoon',n:'竜騎士',i:'🔱',w:6,hp:290,mp:40,atk:115,def:75,mag:30,spd:70,sk:[
   {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
-  {n:'ジャンプ',mp:6,t:'phys',p:2.3,d:'空高く跳んで突き刺す'},
+  {n:'天空の槍',mp:6,t:'phys',p:2.3,d:'空高く跳んで突き刺す'},
   {n:'竜殺しの槍',mp:8,t:'phys',p:1.5,dragon:1,d:'竜系に2倍ダメージ'},
   {n:'竜の血',mp:6,t:'selfHeal',p:.4,atkUp:1,d:'自分を回復＋攻撃UP'}]},
  {id:'paladin',n:'聖騎士',i:'⚜️',w:6,hp:320,mp:60,atk:95,def:95,mag:70,spd:55,sk:[
   {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
-  {n:'ホーリーセイバー',mp:7,t:'phys',p:1.8,el:'holy',d:'光の剣'},
+  {n:'聖なる剣',mp:7,t:'phys',p:1.8,el:'holy',d:'光の剣'},
   {n:'かばう',mp:0,t:'taunt',d:'2ターン敵の攻撃を引きつける'},
   {n:'いのり',mp:12,t:'healAll',p:.6,base:40,d:'味方全員を回復'}]},
  {id:'darkknight',n:'暗黒騎士',i:'🖤',w:6,hp:300,mp:40,atk:125,def:70,mag:60,spd:60,sk:[
   {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
-  {n:'暗黒剣',mp:0,t:'phys',p:2.2,el:'dark',self:.1,d:'闇の剣、HPを削る'},
-  {n:'ブラッドソード',mp:6,t:'phys',p:1.5,drain:.5,d:'与えたダメージの半分を吸収'},
+  {n:'闇の太刀',mp:0,t:'phys',p:2.2,el:'dark',self:.1,d:'闇の剣、HPを削る'},
+  {n:'血吸いの剣',mp:6,t:'phys',p:1.5,drain:.5,d:'与えたダメージの半分を吸収'},
   {n:'ダークネス',mp:10,t:'phys',p:3.2,el:'dark',self:.25,d:'命を削る暗黒の奥義'}]},
  {id:'summoner',n:'召喚士',i:'🔮',w:6,hp:180,mp:130,atk:30,def:35,mag:115,spd:60,sk:[
   {n:'つえでなぐる',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
   {n:'炎の精霊',mp:14,t:'mag',p:2.2,el:'fire',d:'炎の精霊を呼ぶ'},
   {n:'氷の精霊',mp:14,t:'mag',p:2.2,el:'ice',d:'氷の精霊を呼ぶ'},
-  {n:'幻獣召喚',mp:34,t:'mag',p:3.7,d:'最強の幻獣を呼ぶ'}]},
+  {n:'巨神召喚',mp:34,t:'mag',p:3.7,d:'いにしえの巨神を呼ぶ'}]},
  {id:'fortune',n:'占い師',i:'🃏',w:6,hp:180,mp:80,atk:45,def:40,mag:85,spd:80,sk:[
   {n:'カード投げ',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
   {n:'運命のカード',mp:6,t:'fortune',d:'何が起きるかはカード次第'},
@@ -303,7 +303,7 @@ const CLASSES = [
  {id:'jester',n:'遊び人',i:'🎲',w:6,hp:180,mp:40,atk:50,def:35,mag:50,spd:90,sk:[
   {n:'あそぶ',mp:0,t:'nothing',d:'遊んでいる'},
   {n:'ギャンブル',mp:3,t:'gamble',d:'当たれば大ダメージ'},
-  {n:'くちぶえ',mp:0,t:'debuff',stun:.25,d:'25%で敵が聞き入って止まる'},
+  {n:'鼻歌',mp:0,t:'debuff',stun:.25,d:'25%で敵が聞き入って止まる'},
   {n:'奇跡を願う',mp:20,t:'miracle',d:'ごくまれに奇跡が起きる'}]},
  {id:'pirate',n:'海賊',i:'🏴‍☠️',w:6,hp:280,mp:30,atk:110,def:60,mag:30,spd:80,sk:[
   {n:'カトラス',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
@@ -314,7 +314,7 @@ const CLASSES = [
   {n:'ムチ',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
   {n:'オオカミの群れ',mp:6,t:'phys',p:.8,hits:3,d:'オオカミが3回かみつく'},
   {n:'クマの一撃',mp:9,t:'phys',p:2.4,d:'クマの重い一撃'},
-  {n:'タカの目',mp:4,t:'debuff',dd:1,d:'敵の守備ダウン'}]},
+  {n:'見切り',mp:4,t:'debuff',dd:1,d:'敵の守備ダウン'}]},
  {id:'cook',n:'料理人',i:'🍳',w:6,hp:240,mp:55,atk:85,def:55,mag:65,spd:65,sk:[
   {n:'フライパン',mp:0,t:'phys',p:1.1,d:'ふつうの攻撃'},
   {n:'特製シチュー',mp:10,t:'healAll',p:.7,base:55,d:'味方全員を回復'},
@@ -334,27 +334,27 @@ const CLASSES = [
   {n:'こうげき',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
   {n:'氷結剣',mp:6,t:'phys',p:1.8,el:'ice',d:'氷の魔法剣'},
   {n:'雷光剣',mp:6,t:'phys',p:1.8,el:'thunder',d:'雷の魔法剣'},
-  {n:'魔法剣・極',mp:20,t:'phys',p:3.0,el:'holy',d:'光をまとう究極の剣'}]},
+  {n:'聖光刃',mp:20,t:'phys',p:3.0,el:'holy',d:'光をまとう究極の剣'}]},
  {id:'chrono',n:'時魔道士',i:'⏳',w:6,hp:200,mp:110,atk:40,def:40,mag:90,spd:90,sk:[
   {n:'つえでなぐる',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
-  {n:'スロウ',mp:8,t:'debuff',stun:.5,d:'50%で敵の行動を止める'},
-  {n:'ヘイスト',mp:10,t:'buffAtk',d:'3ターン味方の攻撃1.4倍'},
-  {n:'グラビデ',mp:10,t:'pct',p:.15,d:'敵の残りHPの15%を削る'}]},
+  {n:'時の鈍化',mp:8,t:'debuff',stun:.5,d:'50%で敵の行動を止める'},
+  {n:'時の加速',mp:10,t:'buffAtk',d:'3ターン味方の攻撃1.4倍'},
+  {n:'重力球',mp:10,t:'pct',p:.15,d:'敵の残りHPの15%を削る'}]},
  {id:'villager',n:'村人',i:'🌾',w:6,hp:180,mp:12,atk:55,def:35,mag:20,spd:50,sk:[
   {n:'くわでなぐる',mp:0,t:'phys',p:1.0,d:'ふつうの攻撃'},
   {n:'おうえんする',mp:3,t:'buffAtk',d:'3ターン味方の攻撃1.4倍'},
   {n:'にげる',mp:0,t:'run',d:'にげだす'},
-  {n:'ひのきのぼう投げ',mp:4,t:'phys',p:2.0,d:'思い切り投げる'}]},
+  {n:'木の棒投げ',mp:4,t:'phys',p:2.0,d:'思い切り投げる'}]},
 ];
 
 // ボス：w=出現の重み（闇の勇者だけかなり低い）
 const BOSSES = [
  {id:'maou',n:'魔王',w:46,hp:4320,atk:88,def:45,mag:88,mdef:45,spd:70,weak:'holy',resist:'dark',acts:1,rageActs:2,stunRes:0,
   intro:'「よくぞ来た、愚かな者どもよ」',rageMsg:'魔王の 真の姿が あらわになった！',
-  moves:[{n:'魔王の爪',t:'phys',p:1.45,w:3},{n:'闇の波動',t:'magAll',p:.7,el:'dark',w:2},{n:'黒い炎',t:'mag',p:1.8,w:2},{n:'凍てつく波動',t:'dispel',w:1}]},
+  moves:[{n:'魔王の爪',t:'phys',p:1.45,w:3},{n:'闇の波動',t:'magAll',p:.7,el:'dark',w:2},{n:'黒い炎',t:'mag',p:1.8,w:2},{n:'無の波動',t:'dispel',w:1}]},
  {id:'dragon',n:'竜王',w:46,hp:4500,atk:96,def:60,mag:80,mdef:35,spd:50,weak:'ice',resist:'fire',acts:1,rageActs:2,stunRes:0,dragon:1,
   intro:'「グオオオオオ……！」',rageMsg:'竜王の 目が 赤く光った！ 逆鱗に触れた！',
-  moves:[{n:'かみくだく',t:'phys',p:1.5,w:3},{n:'灼熱のブレス',t:'magAll',p:.8,w:3},{n:'尻尾なぎはらい',t:'physAll',p:.6,w:2},{n:'竜の咆哮',t:'roar',w:1}]},
+  moves:[{n:'かみくだく',t:'phys',p:1.5,w:3},{n:'業火のブレス',t:'magAll',p:.8,w:3},{n:'尻尾なぎはらい',t:'physAll',p:.6,w:2},{n:'竜の咆哮',t:'roar',w:1}]},
  {id:'darkhero',n:'闇の勇者',w:8,hp:5050,atk:96,def:55,mag:92,mdef:55,spd:140,weak:'dark',resist:'holy',acts:2,rageActs:2,stunRes:.5,
   intro:'「……かつて、俺も勇者と呼ばれていた」',rageMsg:'闇の勇者の 剣が 黒く燃え上がる！',
   moves:[{n:'闇の剣',t:'phys',p:1.45,w:3},{n:'ダークスラッシュ',t:'physAll',p:.55,w:2},{n:'黒い雷',t:'magAll',p:.65,w:2},{n:'闇の祈り',t:'bossHeal',p:.07,w:1}]},
@@ -1242,28 +1242,28 @@ const ART = (() => {
   // ---- 技 → エフェクトの対応 ----
   const SKFX={
     'こうげき':()=>slashFx(),'ライトブレイド':()=>slashFx({pal:PAL.holy,w:3}).then(()=>holyFx()),'勇気の一閃':()=>holyFx({big:true}).then(()=>bigSlashFx(PAL.holy)),'駆けつけの一閃':()=>holyFx({big:true}).then(()=>crossFx({pal:PAL.holy,w:4,len:56})),
-    'かぶとわり':()=>smashFx({col:'#d8e0f0',size:14}),'もろば斬り':()=>bigSlashFx(PAL.blood),
-    'つえでなぐる':()=>bonkFx(),'フレイム':()=>fireFx(),'ブリザード':()=>iceFx(),'メテオ':()=>meteorFx(),
-    'せいけんづき':()=>punchFx({big:true}),'百烈拳':()=>punchFx(),'爆裂脚':()=>kickFx(),
+    '兜くだき':()=>smashFx({col:'#d8e0f0',size:14}),'渾身斬り':()=>bigSlashFx(PAL.blood),
+    'つえでなぐる':()=>bonkFx(),'火炎球':()=>fireFx(),'吹雪':()=>iceFx(),'隕石落とし':()=>meteorFx(),
+    '鉄拳':()=>punchFx({big:true}),'連打拳':()=>punchFx(),'爆裂脚':()=>kickFx(),
     'ぬすむ':()=>slashFx({len:20}),'どくナイフ':()=>knifeFx(),
     'シールドバッシュ':()=>smashFx({col:'#c0c8d8',size:16}),
-    'ねらいうち':()=>arrowFx({big:true}),'さみだれうち':()=>arrowFx(),'ドラゴンキラー':()=>arrowFx({big:true}).then(()=>explodeFx({r:16,pal:PAL.gold})),
-    'ライトニング':()=>thunderFx(),'ダンスキック':()=>punchFx(),
-    '居合斬り':()=>iaiFx(),'燕返し':()=>slashFx({w:2,len:40}),'斬鉄剣':()=>{ SE.slash(); return crossFx({w:4,len:60}).then(()=>{ flash('#fff',2,40); shake(); }); },
+    '狙撃':()=>arrowFx({big:true}),'連射の矢':()=>arrowFx(),'ドラゴンキラー':()=>arrowFx({big:true}).then(()=>explodeFx({r:16,pal:PAL.gold})),
+    '雷撃':()=>thunderFx(),'ダンスキック':()=>punchFx(),
+    '居合斬り':()=>iaiFx(),'燕返し':()=>slashFx({w:2,len:40}),'断鋼の太刀':()=>{ SE.slash(); return crossFx({w:4,len:60}).then(()=>{ flash('#fff',2,40); shake(); }); },
     'しゅりけん':()=>shurikenFx(),'火遁の術':()=>fireFx(),'影縫い':()=>shadowFx(),'急所突き':()=>pierceFx(),
     'フラスコ投げ':()=>flaskFx(),'爆薬調合':()=>{ SE.boom(); shake(); return explodeFx({r:34}); },
-    'ジャンプ':()=>lanceFx(),'竜殺しの槍':()=>lanceFx().then(()=>explodeFx({r:14,pal:PAL.gold})),
-    'ホーリーセイバー':()=>slashFx({pal:PAL.holy,w:3,len:52}).then(()=>holyFx()),
-    '暗黒剣':()=>slashFx({pal:PAL.dark,w:4}),'ブラッドソード':()=>slashFx({pal:PAL.blood,w:3}),'ダークネス':()=>darkFx({big:true}).then(()=>bigSlashFx(PAL.dark)),
-    '炎の精霊':()=>fireFx({big:true}),'氷の精霊':()=>iceFx({big:true}),'幻獣召喚':()=>beamFx(),
+    '天空の槍':()=>lanceFx(),'竜殺しの槍':()=>lanceFx().then(()=>explodeFx({r:14,pal:PAL.gold})),
+    '聖なる剣':()=>slashFx({pal:PAL.holy,w:3,len:52}).then(()=>holyFx()),
+    '闇の太刀':()=>slashFx({pal:PAL.dark,w:4}),'血吸いの剣':()=>slashFx({pal:PAL.blood,w:3}),'ダークネス':()=>darkFx({big:true}).then(()=>bigSlashFx(PAL.dark)),
+    '炎の精霊':()=>fireFx({big:true}),'氷の精霊':()=>iceFx({big:true}),'巨神召喚':()=>beamFx(),
     'カード投げ':()=>cardsFx(),'狂乱斬り':()=>slashFx({pal:PAL.blood,w:3}),'捨て身':()=>bigSlashFx(PAL.blood),
     'そろばん殴り':()=>bonkFx(),'ゼニ投げ':()=>coinsFx(),'用心棒を雇う':()=>barrageFx(),
     'ギャンブル':()=>explodeFx({r:20,pal:PAL.gold}),'奇跡を願う':()=>holyFx({big:true}).then(()=>beamFx()),'運命のカード':()=>holyFx(),
     'カトラス':()=>slashFx({w:3}),'大砲':()=>cannonFx(),'略奪':()=>slashFx({len:30}),
     'ムチ':()=>whipFx(),'オオカミの群れ':()=>clawFx(),'クマの一撃':()=>clawFx({big:true}),
     'フライパン':()=>bonkFx(),'フランベ':()=>fireFx(),'ハンマー':()=>smashFx(),'灼熱の鉄槌':()=>smashFx({fire:true,col:'#ff8a1a',size:14}),
-    '氷結剣':()=>slashFx({pal:PAL.ice,w:3}).then(()=>iceFx()),'雷光剣':()=>slashFx({pal:PAL.thunder,w:3}).then(()=>thunderFx({slash:true})),'魔法剣・極':()=>crossFx({pal:PAL.holy,w:4,len:58}).then(()=>holyFx({big:true})),
-    'グラビデ':()=>gravityFx(),'くわでなぐる':()=>bonkFx(),'ひのきのぼう投げ':()=>stickFx(),
+    '氷結剣':()=>slashFx({pal:PAL.ice,w:3}).then(()=>iceFx()),'雷光剣':()=>slashFx({pal:PAL.thunder,w:3}).then(()=>thunderFx({slash:true})),'聖光刃':()=>crossFx({pal:PAL.holy,w:4,len:58}).then(()=>holyFx({big:true})),
+    '重力球':()=>gravityFx(),'くわでなぐる':()=>bonkFx(),'木の棒投げ':()=>stickFx(),
   };
   // 技を出した直後（ダメージ以外の技）
   function actFx(sk,idx){
@@ -1283,9 +1283,9 @@ const ART = (() => {
       case 'revive': return pillarCol(S.party.findIndex(m=>!m.alive));
       case 'debuff':
         if(sk.n==='けむりだま') return smokeFx();
-        if(sk.n==='くちぶえ') return notesFx();
+        if(sk.n==='鼻歌') return notesFx();
         if(sk.n==='魅惑のダンス') return heartsFx();
-        if(sk.n==='スロウ') return clockFx();
+        if(sk.n==='時の鈍化') return clockFx();
         if(sk.poison) return poisonFx();
         return arrowsDownFx(sk.ad?'#ff6060':'#6ad0ff');
     }
