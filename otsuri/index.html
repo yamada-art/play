@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>爆速お釣りレジ 30秒で何人さばける？</title>
+<meta name="description" content="お会計と出されたお金を見て、お釣りを小銭で渡すだけ。30秒で何人のお客をさばける？ワンタップで遊べるレジゲーム">
+<meta property="og:title" content="爆速お釣りレジ 30秒で何人さばける？">
+<meta property="og:description" content="1,034円出されて焦るレジ係になれるゲーム。30秒で何人さばける？">
+<meta name="twitter:card" content="summary">
+<meta property="og:url" content="https://yamada-art.github.io/play/otsuri/">
+<style>
+  html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%;margin:0;height:100%;background:#e9f3ec;overflow:hidden;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;color:#1f3328}
+  *{box-sizing:border-box}
+  #game{position:fixed;inset:0;display:flex;flex-direction:column;max-width:480px;margin:0 auto;
+    padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 12px)}
+  .bar{display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:17px}
+  .time{font-size:26px;font-variant-numeric:tabular-nums;color:#1f7a4a}
+  .time.low{color:#d6336c}
+  .timebar{height:8px;border-radius:4px;background:#cfe3d6;margin:6px 0 8px;overflow:hidden}
+  .timebar i{display:block;height:100%;width:100%;background:#2f9e5f;transition:width .1s linear}
+  .pen{color:#d6336c;font-weight:900;font-size:20px;opacity:0;transition:opacity .2s}
+  .pen.show{opacity:1}
+  /* お客 */
+  .counter{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;position:relative}
+  .cust{display:flex;align-items:flex-end;gap:8px;transition:transform .35s,opacity .35s}
+  .cust.out{transform:translateX(-120%);opacity:0}
+  .cust.in{transform:translateX(120%);opacity:0}
+  .face{font-size:58px;line-height:1}
+  .bubble{background:#fff;border-radius:16px;padding:10px 14px;font-size:15px;line-height:1.5;box-shadow:0 3px 0 #c5dccd;position:relative;min-width:180px}
+  .bubble b{font-size:22px}
+  .pay{color:#1f7a4a}
+  .say{display:block;font-size:13px;opacity:.75}
+  .react{position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:22px;font-weight:900;white-space:nowrap;opacity:0;transition:opacity .15s}
+  .react.show{opacity:1}
+  .react.ok{color:#1f7a4a}.react.god{color:#e67700}.react.ng{color:#d6336c}
+  /* お釣り台 */
+  .tray{background:#fff;border-radius:16px;padding:8px 10px;box-shadow:inset 0 2px 0 #d7e8dc;margin:6px 0 10px;cursor:pointer}
+  .trayhead{display:flex;justify-content:space-between;font-size:13px;opacity:.75}
+  .traysum{font-size:24px;font-weight:900;text-align:right;font-variant-numeric:tabular-nums}
+  .pile{display:flex;flex-wrap:wrap;gap:3px;min-height:34px;align-content:flex-start}
+  .pile .m{transform:scale(.62);margin:-9px}
+  /* お金ボタン */
+  .pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .k{border:none;background:#f3f8f4;border-radius:14px;height:clamp(64px,10.5vh,86px);display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 0 #bcd5c4;padding:0;font-family:inherit}
+  .k:active{transform:translateY(3px);box-shadow:0 1px 0 #bcd5c4}
+  .m{display:inline-flex;align-items:center;justify-content:center;font-weight:900;color:#3a2d12;flex:none;position:relative}
+  .coin{border-radius:50%;width:52px;height:52px;font-size:15px;border:3px solid rgba(0,0,0,.18)}
+  .c500{background:radial-gradient(circle at 35% 30%,#fff1b8,#d9b44a);width:56px;height:56px}
+  .c100{background:radial-gradient(circle at 35% 30%,#ffffff,#b9bec4);width:50px;height:50px}
+  .c50{background:radial-gradient(circle at 35% 30%,#ffffff,#c4c9ce);width:46px;height:46px}
+  .c10{background:radial-gradient(circle at 35% 30%,#f6c49a,#b8693a);width:48px;height:48px;color:#fff}
+  .c5{background:radial-gradient(circle at 35% 30%,#fff1b8,#cfa63c);width:46px;height:46px}
+  .c1{background:radial-gradient(circle at 35% 30%,#ffffff,#d6dadd);width:40px;height:40px;font-size:13px}
+  .c50,.c5{padding-top:13px}
+  .c50::after,.c5::after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:#f3f8f4;border:2px solid rgba(0,0,0,.18);top:3px}
+  .bill{width:72px;height:40px;border-radius:5px;font-size:15px;border:2px solid rgba(0,0,0,.15)}
+  .b1000{background:linear-gradient(135deg,#d8ecf7,#8fbcd8)}
+  .b5000{background:linear-gradient(135deg,#efe0f5,#b896cc)}
+  .tools{display:flex;gap:8px;margin-top:8px}
+  .tool{flex:1;border:none;border-radius:12px;padding:10px 0;font-size:15px;font-weight:bold;background:#fff;color:#1f3328;box-shadow:0 3px 0 #bcd5c4;font-family:inherit}
+  /* 画面 */
+  .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+    padding:24px;background:rgba(233,243,236,.98);z-index:5;overflow-y:auto}
+  .hidden{display:none!important}
+  h1{font-size:min(38px,9.5vw);white-space:nowrap;margin:0 0 6px;color:#1f7a4a;letter-spacing:1px}
+  .sub{font-size:16px;margin:0 0 20px;opacity:.8}
+  .how{font-size:15px;line-height:1.8;margin:0 0 24px;background:#fff;border-radius:16px;padding:14px 18px;box-shadow:0 3px 0 #c5dccd;text-align:left}
+  .btn{display:block;width:min(80vw,320px);border:none;border-radius:999px;font-size:20px;font-weight:bold;padding:16px 0;margin:8px auto;
+    color:#fff;background:#2f9e5f;box-shadow:0 5px 0 #1d6b3f;font-family:inherit;text-decoration:none;cursor:pointer}
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 #1d6b3f}
+  .btn.x{background:#111;box-shadow:0 5px 0 #444}
+  .big{font-size:64px;font-weight:900;color:#1f7a4a;margin:0;line-height:1.1}
+  .big small{font-size:22px}
+  .rank{font-size:26px;font-weight:bold;margin:4px 0}
+  .comment{font-size:14px;opacity:.8;margin:0 0 12px}
+  .detail{font-size:15px;line-height:1.8;background:#fff;border-radius:14px;padding:10px 18px;margin:0 0 14px;box-shadow:0 3px 0 #c5dccd}
+  .count{font-size:110px;font-weight:900;color:#1f7a4a}
+</style>
+</head>
+<body>
+<div id="game">
+  <div class="bar"><span>👥 <span id="served">0</span>人</span><span><span class="pen" id="pen">-3秒</span> <span class="time" id="time">30.0</span></span></div>
+  <div class="timebar"><i id="tbar"></i></div>
+  <div class="counter">
+    <div class="react" id="react"></div>
+    <div class="cust" id="cust">
+      <div class="face" id="face">🧑</div>
+      <div class="bubble">
+        <span class="say" id="say">これください</span>
+        お会計 <b id="price">0</b>円<br>
+        <span class="pay">お預かり <b id="paid">0</b>円</span>
+      </div>
+    </div>
+  </div>
+  <div class="tray" id="tray">
+    <div class="trayhead"><span>お釣り台（タップで1枚戻す）</span><span id="pieces">0枚</span></div>
+    <div class="traysum"><span id="sum">0</span>円</div>
+    <div class="pile" id="pile"></div>
+  </div>
+  <div class="pad" id="pad"></div>
+  <div class="tools"><button class="tool" id="clear">ぜんぶ戻す</button></div>
+</div>
+
+<div class="screen" id="title">
+  <h1>爆速お釣りレジ</h1>
+  <p class="sub">30秒で何人のお会計をさばける？</p>
+  <div class="how">
+    🧾 お会計と、出されたお金を見て<br>
+    🪙 お釣りの分だけお金をタップ<br>
+    ✨ ぴったりで自動で渡す<br>
+    ⚠️ 多すぎたらミス（-3秒）<br>
+    👑 最少枚数で渡すと「神対応」
+  </div>
+  <button class="btn" id="startBtn">レジに立つ</button>
+</div>
+
+<div class="screen hidden" id="countdown"><div class="count" id="cnum">3</div></div>
+
+<div class="screen hidden" id="result">
+  <p class="sub" style="margin:0">30秒でさばいたお客さん</p>
+  <p class="big"><span id="rServed">0</span><small>人</small></p>
+  <p class="rank" id="rRank"></p>
+  <p class="comment" id="rComment"></p>
+  <div class="detail" id="rDetail"></div>
+  <a class="btn x" id="shareBtn" target="_blank" rel="noopener">𝕏 結果をポストする</a>
+  <button class="btn" id="retryBtn">もう一回</button>
+</div>
+
+<script>
+const SHARE_URL = 'https://yamada-art.github.io/play/otsuri/';
+const TIME = 30, PENALTY = 3;
+const MONEY = [5000,1000,500,100,50,10,5,1];
+const RANKS = [
+  [0,'レジの前で固まる人','まずは深呼吸から。'],
+  [3,'研修中のバイト','名札に「研修中」と書いてあるタイプ。'],
+  [5,'頼れるパートさん','夕方のピークも任せられる。'],
+  [7,'ベテラン店長','行列を見ても眉ひとつ動かさない。'],
+  [9,'商店街の伝説','常連さんに「あの人のレジに並ぼう」と言われる。'],
+  [12,'人間自動釣銭機','もはや機械より速い。'],
+];
+const FACES = ['🧑','👩','👨','👵','👴','🧒','👧','🧑‍💼','👩‍🎓','🧑‍🍳','👨‍🔧','🕵️'];
+const SAYS = ['これください','お願いします','袋いらないです','急いでます！','あ、ポイントカードないです','温めなくていいです','レシートいりません'];
+const TRICK_SAYS = ['細かいのあるんで…','小銭減らしたくて','あ、端数出します','ちょうど出せるかな…'];
+
+const $ = id => document.getElementById(id);
+let st = null, timerId = 0, audio = null;
+
+const fmt = n => n.toLocaleString('ja-JP');
+const ri = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const pick = a => a[Math.floor(Math.random()*a.length)];
+function greedy(n){ let c=0; for(const m of MONEY){ c+=Math.floor(n/m); n%=m; } return c; }
+
+function makeCustomer(level){
+  let price, paid, trick=false;
+  const r = Math.random();
+  if(level < 2){
+    price = ri(10,99)*10; paid = 1000;
+  } else if(level < 4 || r < 0.35){
+    price = ri(101,999); paid = 1000;
+    if(level >= 3 && Math.random() < 0.3){ price = ri(1001,4999); paid = 5000; }
+  } else if(r < 0.7){
+    // 端数払い：1,034円出されて焦るやつ
+    price = ri(120,4980);
+    const frac = price % 100 === 0 ? price % 1000 : price % 100;
+    const base = Math.ceil(price/1000)*1000;
+    paid = base + frac;
+    if(paid - price <= 0 || paid - price > 9999) paid = base;
+    if(paid === base && Math.random()<0.5){ paid = base + price % 10; }
+    if(paid - price <= 0) paid = base + 1000;
+    trick = paid % 1000 !== 0;
+  } else {
+    price = ri(1001,8999); paid = 10000;
+  }
+  const change = paid - price;
+  return {price, paid, change, best: greedy(change), trick};
+}
+
+function moneyEl(v){
+  const e = document.createElement('span');
+  e.className = 'm ' + (v>=1000 ? 'bill b'+v : 'coin c'+v);
+  e.textContent = v>=1000 ? fmt(v)+'円' : v;
+  return e;
+}
+
+function buildPad(){
+  const pad = $('pad');
+  for(const v of MONEY){
+    const b = document.createElement('button');
+    b.className='k'; b.appendChild(moneyEl(v));
+    b.addEventListener('pointerdown', e => { e.preventDefault(); addMoney(v); });
+    pad.appendChild(b);
+  }
+}
+
+function sfx(f, d=0.06, type='square', vol=0.05){
+  try{
+    audio = audio || new (window.AudioContext||window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type=type; o.frequency.value=f; g.gain.value=vol;
+    g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime+d);
+    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime+d);
+  }catch(e){}
+}
+
+function renderTray(){
+  const sum = st.tray.reduce((a,b)=>a+b,0);
+  $('sum').textContent = fmt(sum);
+  $('pieces').textContent = st.tray.length + '枚';
+  const pile = $('pile'); pile.innerHTML='';
+  st.tray.forEach(v => pile.appendChild(moneyEl(v)));
+  return sum;
+}
+
+function showCustomer(){
+  const c = st.cur = makeCustomer(st.served);
+  st.tray = []; renderTray();
+  $('face').textContent = pick(FACES);
+  $('say').textContent = c.trick ? pick(TRICK_SAYS) : pick(SAYS);
+  $('price').textContent = fmt(c.price);
+  $('paid').textContent = fmt(c.paid);
+  const cu = $('cust');
+  cu.className='cust in';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ cu.className='cust'; }));
+  st.busy = false;
+}
+
+function react(text, cls){
+  const r = $('react'); r.textContent = text; r.className = 'react show ' + cls;
+  setTimeout(()=>{ r.className='react'; }, 650);
+}
+
+function addMoney(v){
+  if(!st || !st.running || st.busy) return;
+  st.tray.push(v);
+  sfx(v>=1000 ? 500 : 900 + (v%7)*40, 0.05);
+  const sum = renderTray();
+  const c = st.cur;
+  if(sum === c.change){
+    st.busy = true; st.served++;
+    const god = st.tray.length === c.best;
+    if(god){ st.god++; react('👑 神対応！','god'); sfx(1320,0.15,'triangle',0.08); }
+    else { react('ありがとう！','ok'); sfx(1046,0.12,'triangle',0.08); }
+    if(c.trick) st.tricks++;
+    $('served').textContent = st.served;
+    nextCustomer();
+  } else if(sum > c.change){
+    st.busy = true; st.miss++;
+    st.end -= PENALTY*1000;
+    react(`多いよ！（正解 ${fmt(c.change)}円）`,'ng'); sfx(160,0.3,'sawtooth',0.06);
+    const p=$('pen'); p.className='pen show'; setTimeout(()=>p.className='pen',600);
+    if(navigator.vibrate) navigator.vibrate(80);
+    nextCustomer(900);
+  }
+}
+
+function nextCustomer(wait=450){
+  setTimeout(()=>{
+    if(!st.running) return;
+    $('cust').className='cust out';
+    setTimeout(()=>{ if(st.running) showCustomer(); }, 250);
+  }, wait);
+}
+
+function tick(){
+  const left = Math.max(0, st.end - performance.now());
+  $('time').textContent = (left/1000).toFixed(1);
+  $('time').classList.toggle('low', left < 5000);
+  $('tbar').style.width = (left/(TIME*1000)*100) + '%';
+  if(left <= 0){ finish(); return; }
+  timerId = requestAnimationFrame(tick);
+}
+
+function start(){
+  $('title').classList.add('hidden'); $('result').classList.add('hidden');
+  st = {served:0, god:0, miss:0, tricks:0, tray:[], running:false, busy:true, cur:null};
+  $('served').textContent = 0; $('time').textContent = TIME.toFixed(1); $('tbar').style.width='100%';
+  showCustomer(); st.busy = true;
+  const cd = $('countdown'); cd.classList.remove('hidden');
+  let n = 3; $('cnum').textContent = n; sfx(660,0.08);
+  const iv = setInterval(()=>{
+    n--;
+    if(n>0){ $('cnum').textContent=n; sfx(660,0.08); return; }
+    clearInterval(iv); cd.classList.add('hidden'); sfx(990,0.15);
+    st.running = true; st.busy = false; st.end = performance.now() + TIME*1000;
+    tick();
+  }, 700);
+}
+
+function finish(){
+  st.running = false; cancelAnimationFrame(timerId);
+  sfx(523,0.2,'triangle',0.08); setTimeout(()=>sfx(784,0.3,'triangle',0.08),180);
+  let rk = RANKS[0]; for(const r of RANKS) if(st.served >= r[0]) rk = r;
+  $('rServed').textContent = st.served;
+  $('rRank').textContent = '称号：' + rk[1];
+  $('rComment').textContent = rk[2];
+  $('rDetail').innerHTML = `👑 神対応（最少枚数）<b>${st.god}</b>回<br>🪙 端数払いのお客 <b>${st.tricks}</b>人クリア<br>💦 渡しすぎミス <b>${st.miss}</b>回`;
+  const text = `【爆速お釣りレジ】30秒で${st.served}人のお会計をさばいた！\n👑神対応${st.god}回 💦ミス${st.miss}回\n称号：${rk[1]}\n#爆速お釣りレジ`;
+  $('shareBtn').href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(SHARE_URL || location.href.split('#')[0])}`;
+  setTimeout(()=>$('result').classList.remove('hidden'), 500);
+}
+
+$('tray').addEventListener('pointerdown', e => {
+  if(e.target.closest('#clear')) return;
+  if(!st || !st.running || st.busy || !st.tray.length) return;
+  st.tray.pop(); renderTray(); sfx(300,0.05);
+});
+$('clear').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if(!st || !st.running || st.busy) return;
+  st.tray = []; renderTray(); sfx(250,0.08);
+});
+$('startBtn').addEventListener('click', start);
+$('retryBtn').addEventListener('click', start);
+buildPad();
+</script>
+</body>
+</html>
