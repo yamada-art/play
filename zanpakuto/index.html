@@ -50,7 +50,48 @@
   .slash{position:absolute;left:-20%;width:140%;height:3px;background:#fff;top:50%;transform:rotate(-24deg) scaleX(0);transform-origin:left center;box-shadow:0 0 18px var(--c,#fff)}
   .slash.go{animation:slash .28s ease-out forwards}
   @keyframes slash{60%{transform:rotate(-24deg) scaleX(1);opacity:1}100%{transform:rotate(-24deg) scaleX(1);opacity:0}}
-  .ink{position:absolute;border-radius:50%;background:#000;opacity:0;transform:scale(0)}
+  /* カットイン */
+  .band{position:absolute;left:-15%;width:130%;top:31%;height:38%;background:radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--c) 22%,#0b0b0d),#0b0b0d 70%);border-top:5px solid var(--rc);border-bottom:5px solid var(--rc);
+    overflow:hidden;transform:skewY(-9deg) translateX(-110%);box-shadow:0 0 40px var(--rg)}
+  .band.in{animation:bandIn .2s cubic-bezier(.2,.9,.3,1) forwards}
+  .band.out{animation:bandOut .22s ease-in forwards}
+  @keyframes bandIn{to{transform:skewY(-9deg) translateX(0)}}
+  @keyframes bandOut{from{transform:skewY(-9deg) translateX(0) scaleY(1)}to{transform:skewY(-9deg) translateX(0) scaleY(0)}}
+  .band.gold{background:linear-gradient(100deg,#3a2a05,#c9a227 30%,#fff3b0 45%,#b8860b 60%,#3a2a05)}
+  .band.myth{background:linear-gradient(100deg,#1a0000,#7a0000 30%,#d4af37 48%,#7a0000 66%,#1a0000)}
+  .streak{position:absolute;height:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75));animation:streak linear infinite}
+  @keyframes streak{from{transform:translateX(130vw)}to{transform:translateX(-60vw)}}
+  .wm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) skewY(9deg);font-family:"Yuji Syuku",serif;font-size:min(24vw,140px);letter-spacing:.1em;color:transparent;
+    -webkit-text-stroke:2px var(--c);opacity:.35;white-space:nowrap}
+  .bandSword{position:absolute;left:50%;top:50%;width:76%;transform:translate(-50%,-50%) skewY(9deg);animation:swordIn .55s cubic-bezier(.1,.8,.2,1) forwards}
+  @keyframes swordIn{from{transform:translate(20%,-50%) skewY(9deg)}to{transform:translate(-50%,-50%) skewY(9deg)}}
+  .bandTxt{position:absolute;left:16%;bottom:10%;transform:skewY(9deg);font-family:"Yuji Syuku",serif;font-size:min(7vw,36px);color:#fff;text-shadow:0 0 10px #000,0 0 3px #000;letter-spacing:.15em}
+  .cutline{position:absolute;left:-10%;width:120%;top:50%;height:4px;background:#fff;box-shadow:0 0 20px var(--rc);transform:skewY(-9deg) scaleX(0);transform-origin:left}
+  .cutline.go{animation:cutline .18s ease-out forwards}
+  @keyframes cutline{to{transform:skewY(-9deg) scaleX(1)}}
+  .nameWrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+  .nanori{font-size:15px;letter-spacing:.6em;opacity:0;transition:opacity .4s}
+  .nanori.go{opacity:.8}
+  .stamp{position:absolute;right:8%;bottom:14%;border:4px solid #d4301f;color:#d4301f;font-family:"Yuji Syuku",serif;font-size:min(9vw,46px);padding:6px 10px;
+    writing-mode:vertical-rl;letter-spacing:.1em;background:rgba(0,0,0,.25);opacity:0;transform:rotate(8deg) scale(3)}
+  .stamp.gold{border-color:#ffd43b;color:#ffd43b}
+  .stamp.go{animation:stamp .25s cubic-bezier(.3,1.4,.5,1) forwards}
+  @keyframes stamp{to{opacity:1;transform:rotate(8deg) scale(1)}}
+  /* レア演出 */
+  .aura{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,transparent 30%,var(--rg) 100%);opacity:0;animation:aura .5s ease-in-out infinite alternate}
+  @keyframes aura{from{opacity:.25}to{opacity:.9}}
+  .omen{font-family:"Yuji Syuku",serif;font-size:min(8vw,40px);letter-spacing:.2em;position:relative;opacity:0;transition:opacity .5s;text-align:center;line-height:1.8}
+  .omen.go{opacity:1}
+  .tremble{animation:tremble .08s linear infinite}
+  @keyframes tremble{0%{transform:translate(1px,-1px)}50%{transform:translate(-2px,1px)}100%{transform:translate(1px,2px)}}
+  .crack{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .crack path{fill:none;stroke:#fff;stroke-width:3;filter:drop-shadow(0 0 6px #ffd43b);stroke-dasharray:1400;stroke-dashoffset:1400;animation:crack .5s ease-out forwards}
+  @keyframes crack{to{stroke-dashoffset:0}}
+  .leaf{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#fff6c8 0,#d4af37 35%,#5a3d00 80%,#1a0f00 100%);opacity:0;transition:opacity .25s}
+  .leaf.go{opacity:1}
+  .flashC{position:absolute;inset:0;background:var(--rc);opacity:0}
+  .flashC.go{animation:flashC .35s ease-out}
+  @keyframes flashC{0%{opacity:.9}100%{opacity:0}}
   /* 始解画面 */
   .stage{font-size:14px;letter-spacing:.5em;opacity:.65;text-align:center}
   .call{font-size:22px;text-align:center;margin:6px 0 0;opacity:.9}
@@ -271,7 +312,7 @@ function forge(raw) {
   const named = !!p.name;
   const name = named ? p.name : genName(r, a);
   const roll = r();
-  const tier = TIERS.find(t => roll < t.p);
+  const tier = (typeof TIER_PARAM === 'string' && TIERS[+TIER_PARAM]) || TIERS.find(t => roll < t.p);
   const reiatsu = Math.floor(tier.lo + r() * (tier.hi - tier.lo));
   const shikai = pick(r, a.shikai);
   const tierBonus = TIERS.indexOf(tier) === 0 ? 2 : TIERS.indexOf(tier) === 1 ? 1 : 0;
@@ -458,13 +499,64 @@ async function fontsReady(text) {
   try { await Promise.race([Promise.all([document.fonts.load(`40px "Yuji Syuku"`, text), document.fonts.load(`40px "Shippori Mincho"`, text), document.fonts.load(`800 40px "Shippori Mincho"`, text)]), wait(2500)]); } catch (e) {}
 }
 
+// 等級ごとの演出色：業物=白、名刀=蒼、伝説=金、神話=紅金
+const RARE = [
+  { rc: '#ffd43b', rg: 'rgba(212,48,31,.75)', band: 'myth', stamp: '神話級', sc: 'gold' },
+  { rc: '#ffd43b', rg: 'rgba(255,200,60,.6)', band: 'gold', stamp: '伝説級', sc: 'gold' },
+  { rc: '#74c0fc', rg: 'rgba(116,192,252,.45)', band: '', stamp: '名刀級', sc: '' },
+  { rc: '#f1ece2', rg: 'rgba(255,255,255,.15)', band: '', stamp: '', sc: '' },
+];
+const TIER_PARAM = new URLSearchParams(location.search).get('tier'); // テスト用 ?tier=0〜3
+
+function streaks(n) {
+  let h = '';
+  for (let i = 0; i < n; i++) h += `<i class="streak" style="top:${Math.random() * 100}%;width:${20 + Math.random() * 50}%;animation-duration:${0.18 + Math.random() * 0.25}s;animation-delay:-${Math.random()}s;opacity:${0.3 + Math.random() * 0.7}"></i>`;
+  return h;
+}
+
 async function playShikai(s) {
-  const fx = $('fx'); fx.className = 'on'; fx.style.setProperty('--c', s.a.c);
-  fx.innerHTML = `<div class="fxwrap"><div class="vt slam" id="f1" style="font-size:min(17vw,92px)">${esc(s.cmd)}</div><div class="vt slam" id="f2" style="font-size:min(20vw,110px);color:${s.a.c}">${esc(s.name)}</div></div><div class="slash" id="sl"></div>`;
-  await wait(250);
-  $('f1').classList.add('go'); buzz(30); await wait(650);
-  $('f2').classList.add('go'); buzz(60); fx.classList.add('shake'); await wait(700);
-  $('sl').classList.add('go'); await wait(260);
+  const ti = TIERS.indexOf(s.tier), R = RARE[ti];
+  const fx = $('fx'); fx.className = 'on';
+  fx.style.setProperty('--c', s.a.c); fx.style.setProperty('--rc', R.rc); fx.style.setProperty('--rg', R.rg);
+  // 1. 解号を叩きつける
+  fx.innerHTML = `<div class="vt slam" id="f1" style="font-size:min(19vw,100px)">${esc(s.cmd)}</div>`;
+  await wait(200); $('f1').classList.add('go'); buzz(30); await wait(380);
+  fx.classList.add('shake'); await wait(420); fx.classList.remove('shake');
+
+  // 2. レア前兆
+  if (ti <= 1) {
+    fx.innerHTML = `<div class="aura"></div><div class="omen" id="om">${ti === 0 ? '空が<br>軋んでいる' : 'この霊圧は……'}</div>`;
+    fx.classList.add('tremble'); await wait(80); $('om').classList.add('go'); buzz([60, 60, 60, 60, 60]);
+    await wait(1300);
+    if (ti === 0) {
+      fx.insertAdjacentHTML('beforeend', `<svg class="crack" viewBox="0 0 100 100" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M52 0 L47 18 L56 30 L44 47 L58 62 L49 80 L54 100"/><path vector-effect="non-scaling-stroke" d="M44 47 L20 52 L8 44 L0 48"/><path vector-effect="non-scaling-stroke" d="M58 62 L78 58 L90 68 L100 64"/></svg>`);
+      buzz(200); await wait(650);
+      fx.insertAdjacentHTML('beforeend', '<div class="leaf" id="lf"></div>');
+      await wait(30); $('lf').classList.add('go'); await wait(380);
+    }
+    fx.classList.remove('tremble');
+  } else if (ti === 2) {
+    fx.insertAdjacentHTML('beforeend', '<div class="flashC" id="fc"></div>');
+    await wait(20); $('fc').classList.add('go'); await wait(300);
+  }
+
+  // 3. カットイン
+  fx.innerHTML = `<div class="band ${R.band}" id="band">${streaks(16)}<div class="wm">${s.a.sys}</div><canvas class="bandSword" id="bsw" width="1100" height="300"></canvas><div class="bandTxt">${esc(s.cmd)}</div></div><div class="cutline" id="cl"></div>`;
+  const bc = $('bsw').getContext('2d'); drawSword(bc, 550, 160, 1040, s);
+  await wait(20); $('band').classList.add('in'); buzz(40);
+  await wait(ti <= 1 ? 1100 : 850);
+  $('cl').classList.add('go'); buzz(80); await wait(160);
+  $('band').classList.add('out'); await wait(200);
+
+  // 4. 名乗り
+  fx.innerHTML = `${ti <= 1 ? '<div class="aura"></div>' : ''}<div class="nameWrap"><div class="vt slam" id="f2" style="font-size:min(24vw,${[...s.name].length > 3 ? 110 : 150}px);color:${s.a.c};text-shadow:0 0 24px ${R.rg}">${esc(s.name)}</div><div class="nanori" id="nn">— 我が名は —</div></div>${R.stamp ? `<div class="stamp ${R.sc}" id="st">${R.stamp}</div>` : ''}`;
+  await wait(30); $('f2').classList.add('go'); buzz(ti <= 1 ? [80, 40, 160] : 60); fx.classList.add('shake');
+  await wait(300); $('nn').classList.add('go');
+  if (R.stamp) { await wait(450); $('st').classList.add('go'); buzz(50); }
+  await wait(ti <= 1 ? 1300 : 900);
+  fx.classList.remove('shake');
+  fx.insertAdjacentHTML('beforeend', '<div class="slash go" style="--c:' + R.rc + '"></div>');
+  await wait(260);
   fx.classList.add('white'); await wait(120);
   fx.className = ''; fx.innerHTML = '';
 }
