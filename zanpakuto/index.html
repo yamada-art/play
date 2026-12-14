@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>斬魄刀メーカー 解号を唱えると自分だけの刀が生まれる</title>
+<meta name="description" content="解号を入力すると、自分だけの斬魄刀の名前・能力・始解・卍解ができあがる。同じ解号なら何度でも同じ刀。">
+<meta property="og:title" content="斬魄刀メーカー 解号を唱えると自分だけの刀が生まれる">
+<meta property="og:description" content="「〇〇しろ、△△」と唱えるだけ。始解の能力、卍解の名前、そして代償まで。あなたの刀は何級？">
+<meta name="twitter:card" content="summary">
+<meta property="og:url" content="https://yamada-art.github.io/play/zanpakuto/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&family=Shippori+Mincho:wght@500;800&display=swap" rel="stylesheet">
+<style>
+  html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%;margin:0;height:100%;background:#0b0b0d;color:#f1ece2;
+    font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;-webkit-tap-highlight-color:transparent}
+  *{box-sizing:border-box}
+  body{overflow-x:hidden}
+  .scr{display:none;min-height:100%;max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 28px)}
+  .scr.on{display:block}
+  .brush{font-family:"Yuji Syuku","Hiragino Mincho ProN",serif;font-weight:400}
+  /* タイトル */
+  #title{display:none;flex-direction:column;justify-content:center;min-height:100vh;min-height:100dvh}
+  #title.on{display:flex}
+  .logo{font-size:15px;letter-spacing:.4em;opacity:.7;text-align:center}
+  .big{font-size:46px;line-height:1.25;text-align:center;margin:10px 0 6px;letter-spacing:.06em}
+  .lead{font-size:14px;line-height:1.9;text-align:center;opacity:.8;margin:0 0 26px}
+  .field{position:relative;border-bottom:2px solid #f1ece2;margin:0 4px}
+  #kaigo{width:100%;background:transparent;border:none;outline:none;color:#fff;font-family:"Yuji Syuku",serif;font-size:26px;padding:10px 2px;text-align:center}
+  #kaigo::placeholder{color:#6d665c}
+  .hint{font-size:12px;opacity:.6;text-align:center;margin:10px 0 26px;line-height:1.7}
+  .btn{display:block;width:100%;border:none;border-radius:6px;padding:16px;font-family:inherit;font-size:20px;font-weight:800;text-align:center;text-decoration:none;cursor:pointer;margin:10px 0}
+  .btn.main{background:#f1ece2;color:#0b0b0d;letter-spacing:.5em;padding-left:calc(16px + .5em)}
+  .btn.main:active{transform:translateY(2px)}
+  .btn.sub{background:transparent;color:#f1ece2;border:1px solid #5a554d;font-size:15px;font-weight:500}
+  .btn.x{background:#000;color:#fff;border:1px solid #f1ece2}
+  .err{color:#ff8787;font-size:13px;text-align:center;min-height:18px;margin-top:8px}
+  /* 演出 */
+  #fx{position:fixed;inset:0;z-index:10;background:#0b0b0d;display:none;align-items:center;justify-content:center;overflow:hidden}
+  #fx.on{display:flex}
+  #fx.white{background:#f1ece2;color:#0b0b0d}
+  .vt{writing-mode:vertical-rl;font-family:"Yuji Syuku",serif;white-space:nowrap;line-height:1.1}
+  .fxwrap{display:flex;flex-direction:row-reverse;gap:22px;align-items:flex-start}
+  .slam{opacity:0;transform:scale(2.2);filter:blur(6px)}
+  .slam.go{animation:slam .38s cubic-bezier(.2,.9,.3,1.2) forwards}
+  @keyframes slam{to{opacity:1;transform:scale(1);filter:blur(0)}}
+  .shake{animation:shake .35s linear}
+  @keyframes shake{0%,100%{transform:translate(0,0)}20%{transform:translate(-9px,5px)}40%{transform:translate(8px,-6px)}60%{transform:translate(-6px,-4px)}80%{transform:translate(5px,6px)}}
+  .slash{position:absolute;left:-20%;width:140%;height:3px;background:#fff;top:50%;transform:rotate(-24deg) scaleX(0);transform-origin:left center;box-shadow:0 0 18px var(--c,#fff)}
+  .slash.go{animation:slash .28s ease-out forwards}
+  @keyframes slash{60%{transform:rotate(-24deg) scaleX(1);opacity:1}100%{transform:rotate(-24deg) scaleX(1);opacity:0}}
+  /* カットイン */
+  .band{position:absolute;left:-15%;width:130%;top:31%;height:38%;background:radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--c) 22%,#0b0b0d),#0b0b0d 70%);border-top:5px solid var(--rc);border-bottom:5px solid var(--rc);
+    overflow:hidden;transform:skewY(-9deg) translateX(-110%);box-shadow:0 0 40px var(--rg)}
+  .band.in{animation:bandIn .2s cubic-bezier(.2,.9,.3,1) forwards}
+  .band.out{animation:bandOut .22s ease-in forwards}
+  @keyframes bandIn{to{transform:skewY(-9deg) translateX(0)}}
+  @keyframes bandOut{from{transform:skewY(-9deg) translateX(0) scaleY(1)}to{transform:skewY(-9deg) translateX(0) scaleY(0)}}
+  .band.gold{background:linear-gradient(100deg,#3a2a05,#c9a227 30%,#fff3b0 45%,#b8860b 60%,#3a2a05)}
+  .band.myth{background:linear-gradient(100deg,#1a0000,#7a0000 30%,#d4af37 48%,#7a0000 66%,#1a0000)}
+  .streak{position:absolute;height:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75));animation:streak linear infinite}
+  @keyframes streak{from{transform:translateX(130vw)}to{transform:translateX(-60vw)}}
+  .wm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) skewY(9deg);font-family:"Yuji Syuku",serif;font-size:min(24vw,140px);letter-spacing:.1em;color:transparent;
+    -webkit-text-stroke:2px var(--c);opacity:.35;white-space:nowrap}
+  .bandSword{position:absolute;left:50%;top:50%;width:76%;transform:translate(-50%,-50%) skewY(9deg);animation:swordIn .55s cubic-bezier(.1,.8,.2,1) forwards}
+  @keyframes swordIn{from{transform:translate(20%,-50%) skewY(9deg)}to{transform:translate(-50%,-50%) skewY(9deg)}}
+  .bandTxt{position:absolute;left:16%;bottom:10%;transform:skewY(9deg);font-family:"Yuji Syuku",serif;font-size:min(7vw,36px);color:#fff;text-shadow:0 0 10px #000,0 0 3px #000;letter-spacing:.15em}
+  .cutline{position:absolute;left:-10%;width:120%;top:50%;height:4px;background:#fff;box-shadow:0 0 20px var(--rc);transform:skewY(-9deg) scaleX(0);transform-origin:left}
+  .cutline.go{animation:cutline .18s ease-out forwards}
+  @keyframes cutline{to{transform:skewY(-9deg) scaleX(1)}}
+  .nameWrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+  .nanori{font-size:15px;letter-spacing:.6em;opacity:0;transition:opacity .4s}
+  .nanori.go{opacity:.8}
+  .stamp{position:absolute;right:8%;bottom:14%;border:4px solid #d4301f;color:#d4301f;font-family:"Yuji Syuku",serif;font-size:min(9vw,46px);padding:6px 10px;
+    writing-mode:vertical-rl;letter-spacing:.1em;background:rgba(0,0,0,.25);opacity:0;transform:rotate(8deg) scale(3)}
+  .stamp.gold{border-color:#ffd43b;color:#ffd43b}
+  .stamp.go{animation:stamp .25s cubic-bezier(.3,1.4,.5,1) forwards}
+  @keyframes stamp{to{opacity:1;transform:rotate(8deg) scale(1)}}
+  /* レア演出 */
+  .aura{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,transparent 30%,var(--rg) 100%);opacity:0;animation:aura .5s ease-in-out infinite alternate}
+  @keyframes aura{from{opacity:.25}to{opacity:.9}}
+  .omen{font-family:"Yuji Syuku",serif;font-size:min(8vw,40px);letter-spacing:.2em;position:relative;opacity:0;transition:opacity .5s;text-align:center;line-height:1.8}
+  .omen.go{opacity:1}
+  .tremble{animation:tremble .08s linear infinite}
+  @keyframes tremble{0%{transform:translate(1px,-1px)}50%{transform:translate(-2px,1px)}100%{transform:translate(1px,2px)}}
+  .crack{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .crack path{fill:none;stroke:#fff;stroke-width:3;filter:drop-shadow(0 0 6px #ffd43b);stroke-dasharray:1400;stroke-dashoffset:1400;animation:crack .5s ease-out forwards}
+  @keyframes crack{to{stroke-dashoffset:0}}
+  .leaf{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#fff6c8 0,#d4af37 35%,#5a3d00 80%,#1a0f00 100%);opacity:0;transition:opacity .25s}
+  .leaf.go{opacity:1}
+  .flashC{position:absolute;inset:0;background:var(--rc);opacity:0}
+  .flashC.go{animation:flashC .35s ease-out}
+  @keyframes flashC{0%{opacity:.9}100%{opacity:0}}
+  /* 始解画面 */
+  .stage{font-size:14px;letter-spacing:.5em;opacity:.65;text-align:center}
+  .call{font-size:22px;text-align:center;margin:6px 0 0;opacity:.9}
+  .swordname{font-size:52px;text-align:center;margin:4px 0 2px;letter-spacing:.08em;line-height:1.2;word-break:break-all}
+  .tag{display:flex;justify-content:center;gap:8px;margin:6px 0 4px;flex-wrap:wrap}
+  .tag span{border:1px solid var(--c);color:var(--c);padding:3px 10px;border-radius:3px;font-size:13px;font-weight:800}
+  #swordCv{display:block;width:100%;height:auto;margin:6px 0}
+  .box{border-left:3px solid var(--c);padding:6px 0 6px 12px;margin:14px 0}
+  .box h3{margin:0 0 4px;font-size:13px;letter-spacing:.3em;opacity:.65;font-weight:500}
+  .box .t{font-size:21px;font-weight:800;margin-bottom:4px}
+  .box p{margin:0;font-size:15px;line-height:1.8}
+  .bankaiBtn{background:#8b0000;color:#fff;letter-spacing:.6em;font-family:"Yuji Syuku",serif;font-weight:400;font-size:28px;padding:14px 14px 14px calc(14px + .6em);margin-top:22px;
+    box-shadow:0 0 0 1px #c92a2a,0 0 24px rgba(201,42,42,.45);animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 1px #ff6b6b,0 0 36px rgba(255,80,80,.7)}}
+  /* 結果 */
+  #card{display:block;width:100%;height:auto;border-radius:4px;box-shadow:0 0 0 1px #2a2722}
+  .save{font-size:12px;opacity:.6;text-align:center;margin:8px 0 14px}
+  .foot{font-size:12px;opacity:.5;text-align:center;margin-top:18px;line-height:1.7}
+  .foot a{color:inherit}
+</style>
+</head>
+<body>
+
+<div id="title" class="scr">
+  <div class="logo">斬魄刀メーカー</div>
+  <div class="big brush">解号を<br>唱えよ</div>
+  <p class="lead">「燃え尽きろ」「目を覚ませ」など<br>刀を呼び起こす言葉を入力すると<br>刀が名乗り、能力が目覚める</p>
+  <div class="field"><input id="kaigo" maxlength="12" placeholder="燃え尽きろ" autocomplete="off" enterkeyhint="go"></div>
+  <div class="err" id="err"></div>
+  <p class="hint">同じ解号なら、何度でも同じ刀が名乗ります</p>
+  <button class="btn main" id="startBtn">抜刀</button>
+  <button class="btn sub" id="randBtn">おまかせ解号を唱える</button>
+  <div class="foot">ファンメイドの非公式ジェネレーターです<br><a href="../">ほかのゲーム</a></div>
+</div>
+
+<div id="shikai" class="scr">
+  <div class="stage">始 解</div>
+  <div class="call brush" id="sCall"></div>
+  <div class="swordname brush" id="sName"></div>
+  <div class="tag" id="sTag"></div>
+  <canvas id="swordCv" width="960" height="300"></canvas>
+  <div class="box"><h3>始解の姿</h3><p id="sForm"></p></div>
+  <div class="box"><h3>能力</h3><div class="t" id="sAbName"></div><p id="sAbDesc"></p></div>
+  <button class="btn bankaiBtn" id="bankaiBtn">卍解</button>
+</div>
+
+<div id="result" class="scr">
+  <img id="card" alt="斬魄刀の結果カード">
+  <div class="save">画像を長押しで保存できます</div>
+  <a class="btn x" id="shareBtn" target="_blank" rel="noopener">𝕏 自分の刀をポストする</a>
+  <button class="btn sub" id="imgShareBtn" style="display:none">画像つきで共有する</button>
+  <button class="btn sub" id="againBtn">別の解号を唱える</button>
+  <div class="foot">ファンメイドの非公式ジェネレーターです<br><a href="../">ほかのゲーム</a></div>
+</div>
+
+<div id="fx"></div>
+
+<script>
+const SHARE_URL = 'https://yamada-art.github.io/play/zanpakuto/';
+const $ = id => document.getElementById(id);
+
+/* ===== 決定的乱数 ===== */
+function cyrb53(str, seed = 0) {
+  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < str.length; i++) { const ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return [h1 >>> 0, h2 >>> 0];
+}
+function makeRng(str) {
+  let [a, b] = cyrb53(str);
+  return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
+
+/* 既存作品の刀名などと被らないためのチェック（生成側のみ） */
+const NG = ['斬月','千本桜','氷輪丸','鏡花','水月','流刃若火','花天狂骨','飛梅','侘助','灰猫','蛇尾','鬼灯','藤孔雀','紅姫','神鎗','神殺','袖白雪','雀蜂','疋殺','天譴','風死','双魚','肉雫','清虫','鈴虫','厳霊','凍雲','捩花','残火','金沙羅','五形頭','鉄漿','瑠璃色孔雀','天鎖','観音開','一骨','皆尽','白一文字','大紅蓮','景厳','黒縄','雷公鞭','断風','月白','剡月','虎落','斬魄'];
+const isNG = s => NG.some(w => s.includes(w));
+
+/* ===== 素材（すべてオリジナル） ===== */
+const ATTRS = [
+ {k:'炎',nm:['焔','緋','灼','燈','赫'],sys:'炎熱系',c:'#ff7a33',kw:['燃','焼','焦','焔','炎','爆','灼','火','熱','もえ','やけ','こが'],crowns:['灼天','緋焔','炎帝','焦熱','赫灼'],
+  forms:['刀身が赤熱し、振るうたびに火の粉が舞う','刃が七本の炎の鞭に分かれる','刀身が溶けて消え、柄から炎の刃だけが伸びる'],
+  shikai:[['火車廻し','刃を円に振ると炎の輪が生まれ、敵を追いかけて焼き切る'],['残り火','斬った場所に小さな火種を残し、合図ひとつで一斉に燃え上がらせる'],['焦げ写し','炎に映った相手の影を斬ると、本体にも火傷が移る']],
+  bankai:['半径一里の空気そのものを炎に変え、息をした者から焼かれていく','背後に炎の巨人が立ち上がり、持ち主と同じ動きで大地を薙ぎ払う','刀が太陽ほどの熱を帯び、鞘に納めるまで周囲の夜が昼に変わる']},
+ {k:'氷',nm:['氷','霜','雪','凍','凛'],sys:'氷雪系',c:'#8fd3ff',kw:['凍','氷','冷','霜','雪','凍て','こお','いて','ひえ'],crowns:['極北','霜天','白銀','凍界','雪華'],
+  forms:['刀身が透きとおった氷に変わり、刃先から冷気がこぼれる','鍔から雪の結晶が咲き、刀身が二倍に伸びる','刀が細い氷の糸の束に変わり、指先で操れる'],
+  shikai:[['六花縫い','斬った軌跡に雪の結晶が残り、触れたものを縫いとめて凍らせる'],['霜送り','刃を地面に刺すと、霜が這うように敵の足元まで走り、足を凍らせる'],['氷鏡','空中に氷の鏡を何枚も生み、斬撃を反射させて死角から当てる']],
+  bankai:['戦場を一面の雪原に変え、雪に触れた者の動きを一秒ずつ遅らせていく','持ち主の背に氷の翼が生え、羽ばたくたびに吹雪が刃となって降り注ぐ','あらゆる熱を奪う氷の城が出現し、中にいる敵の能力まで凍りつかせる']},
+ {k:'雷',nm:['雷','迅','鳴','電','閃'],sys:'雷電系',c:'#ffe066',kw:['雷','痺','閃','電','稲','しび','ひかれ'],crowns:['鳴神','紫電','天雷','迅雷','雷霆'],
+  forms:['刀身に稲妻の紋が走り、抜くたびに空が鳴る','刃が三叉に分かれ、先端から火花が散る','刀が雷をまとった槍に変わる'],
+  shikai:[['雷鳴一閃','刃が光った瞬間に斬撃が届いており、音は後から聞こえる'],['避雷印','斬った相手に印を刻み、次の斬撃を必ずそこへ落雷させる'],['走り雷','地面を斬ると、雷が地を這って一直線に敵を貫く']],
+  bankai:['持ち主自身が雷と化し、光の速さで戦場を駆ける。ただし止まり方は知らない','空一面に雷雲が広がり、敵が嘘をつくたびに雷が落ちる','九つの雷太鼓が背後に浮かび、打ち鳴らすたびに威力が倍になる']},
+ {k:'風',nm:['颯','嵐','疾','凪','翔'],sys:'疾風系',c:'#9be8a8',kw:['吹','翔','風','嵐','荒','颯','ふけ','ふき','あれ'],crowns:['颶風','天嵐','疾風','鎌鼬','神風'],
+  forms:['刀身が見えなくなり、風を切る音だけが残る','刃が扇の形に開き、一振りで突風を起こす','刀身に無数の小さな穴が開き、振るうと笛のように鳴る'],
+  shikai:[['鎌鼬','見えない風の刃を飛ばし、斬られたことに相手が後から気づく'],['追い風','持ち主の背中を風が押し、一歩で十歩分を進める'],['真空結び','空気を抜いた小さな球をつくり、触れた相手の息を奪う']],
+  bankai:['戦場の中心に竜巻を生み、その中では持ち主以外まともに立っていられない','風そのものに刃を持たせ、吹くたびに千の斬撃が全方位から襲う','空を自在に歩けるようになり、雲の上から嵐を振り下ろす']},
+ {k:'水',nm:['澪','滝','渦','雫','汐'],sys:'流水系',c:'#5cb8ff',kw:['流','溺','濡','潤','波','雨','渦','滴','呑','満','ながれ','おぼれ','しずめ'],crowns:['蒼海','瀑布','水天','渦潮','滄溟'],
+  forms:['刀身が水でできており、斬るたびに形を変える','刃から絶えず水が滴り、足元に水たまりが広がる','刀が鞭のようにしなる水流に変わる'],
+  shikai:[['水鏡返し','水面に映った攻撃をそのまま相手へ跳ね返す'],['雨垂れ穿ち','一点を何度も斬るほど威力が増し、十回目で何でも貫く'],['渦巻き','刃を回すと渦が生まれ、近くのものを引き寄せて離さない']],
+  bankai:['戦場を水底に沈め、持ち主だけが陸と同じように呼吸し動ける','巨大な水の龍が現れ、呑み込んだ能力を一つだけ奪って返す','降り注ぐ雨粒すべてが刃となり、持ち主の合図で一斉に止まる']},
+ {k:'花',nm:['椿','桜','蓮','菖','藤'],sys:'花弁系',c:'#ff8fb7',kw:['咲','綻','芽','花','桜','椿','蓮','梅','菊','蘭','さけ','さき'],crowns:['百花','狂花','曼珠','繚乱','花冠'],
+  forms:['刀身が花びらの束に変わり、風もないのに舞い上がる','鍔に大輪の花が咲き、刃が茨のようにうねる','刀身に蔦が絡み、刃先に蕾がつく'],
+  shikai:[['散華','花びら一枚一枚が刃となり、持ち主の視線の先へ舞い落ちる'],['根絡み','地面から根を生やし、敵の足を絡め取って養分を吸う'],['花時計','咲いた花の数だけ斬撃の速さが上がる。満開で止められない']],
+  bankai:['戦場一面に花畑が広がり、花の香りを吸った者は戦う気力を失う','一本の巨大な桜の大樹が生え、散る花びらが嵐となって敵を包む','持ち主の流した血が花に変わり、傷を負うほど強く咲き誇る']},
+ {k:'影',nm:['影','宵','闇','黒','夜'],sys:'影闇系',c:'#b197fc',kw:['隠','潜','闇','影','黒','堕','染','宵','夜','かくれ','ひそめ','そまれ'],crowns:['常闇','黒曜','宵闇','玄冥','深淵'],
+  forms:['刀身が真っ黒に染まり、光を一切反射しない','刀が持ち主の影の中に沈み、影から抜き放たれる','刃のふちだけが白く、中身は底の見えない闇になる'],
+  shikai:[['影縫い','相手の影を刺すと、本体もその場から動けなくなる'],['闇渡り','影から影へ一瞬で移動し、背後から斬りかかる'],['黒染め','斬ったものを闇に染め、その部分だけ見えなくする']],
+  bankai:['戦場を月のない夜に変え、持ち主の目以外にはすべてが見えなくなる','敵の影が持ち主の味方となって立ち上がり、本体に斬りかかる','影でできた百本の腕が地面から伸び、触れたものを闇へ引きずり込む']},
+ {k:'光',nm:['光','煌','曙','陽','晄'],sys:'光輝系',c:'#fff1a8',kw:['照','輝','光','煌','晴','耀','明','てらせ','かがや','ひかれ'],crowns:['天照','煌星','白光','曙光','金烏'],
+  forms:['刀身がまばゆく光り、まともに見ることができない','刀が細い光の線になり、長さが自在に変わる','背後に光輪が浮かび、刀身にその光が宿る'],
+  shikai:[['閃光斬','刃が通った場所が一瞬だけ太陽になり、目を焼く'],['光の檻','光の格子で敵を囲み、触れると焦げる檻にする'],['屈折','自分の姿を光で曲げ、敵には三歩ずれた場所に見せる']],
+  bankai:['空に第二の太陽を浮かべ、その光が届く限り持ち主の傷が癒え続ける','刀が光そのものに変わり、斬撃が見えた時にはすでに終わっている','千の光の矢が天から降り、持ち主が敵と認めたものだけを射抜く']},
+ {k:'毒',nm:['蠱','蝕','紫','錆','朽'],sys:'毒蝕系',c:'#b8e35a',kw:['蝕','腐','毒','枯','溶','錆','むしば','くされ','とけ'],crowns:['蠱毒','腐蝕','百毒','瘴気','錆朱'],
+  forms:['刀身から紫の霧が立ちのぼる','刃に細かな棘がびっしりと生える','刀身が錆びつき、斬った傷も錆のように広がる'],
+  shikai:[['蝕み','斬り傷から毒が広がり、時間がたつほど相手が弱っていく'],['枯らし','触れた植物も鉄も、みるみる枯れて朽ちていく'],['毒霧','刃を振ると霧が広がり、吸った者の感覚を一つずつ奪う']],
+  bankai:['巨大な毒の蛾が羽ばたき、鱗粉を浴びた者は一歩ごとに力を失う','戦場の大地を腐らせ、持ち主の足元以外すべてが沼に変わる','相手の能力そのものに毒を流し込み、使うほど本人が傷つくようにする']},
+ {k:'音',nm:['鈴','響','琴','笛','鼓'],sys:'音響系',c:'#e5a3f5',kw:['鳴','響','歌','叫','唸','囁','奏','謳','なけ','ひびけ','うたえ','さけべ'],crowns:['天鼓','鳴動','万雷','残響','梵音'],
+  forms:['刀身が鈴のように鳴り、刃の震えが目に見える','刀が三味線の弦のように細く張りつめる','鍔に風鈴がいくつも下がり、一斉に鳴る'],
+  shikai:[['共鳴斬','刃と同じ音で震えるものを、触れずに内側から斬る'],['子守唄','刀を鳴らし続ける間、聞いた者のまぶたが重くなる'],['音返し','受けた攻撃の音を記憶し、そっくり同じ衝撃を返す']],
+  bankai:['巨大な梵鐘が空に浮かび、鳴るたびに敵の鬼道や術がかき消える','戦場から音が消え、持ち主の声だけが刃となって響きわたる','一曲演奏し終えるまで誰も動けない舞台を作り出す']},
+ {k:'幻',nm:['朧','夢','霞','蜃','幻'],sys:'幻惑系',c:'#7ce8cf',kw:['惑','酔','狂','踊','夢','眠','幻','化','まどえ','ねむれ','おどれ','よえ'],crowns:['胡蝶','蜃気','万華','夢幻','朧月'],
+  forms:['刀身が陽炎のようにゆらぎ、本当の長さがわからない','刃が蝶の群れに変わり、ひらひらと持ち主の周りを舞う','刀が煙管の形になり、吐いた煙が刃になる'],
+  shikai:[['胡蝶の夢','斬られた相手は、自分が斬られた夢を見ていたと思い込む'],['蜃気楼','自分の幻を三体つくり、どれが本物か誰にもわからない'],['酩酊','刃の香りを吸った者は、敵と味方の区別がつかなくなる']],
+  bankai:['戦場全体を夢の中に閉じこめ、持ち主が目を覚ますまで現実に戻れない','敵が最も恐れるものの姿を映し出し、その幻が本当に傷を負わせる','万華鏡のように世界を割り、敵にだけ千の持ち主が見える']},
+ {k:'時',nm:['刻','暦','刹','巡','昔'],sys:'時間系',c:'#d6d6d6',kw:['止','戻','刻','巡','待','遡','廻','とまれ','もどれ','めぐれ'],crowns:['刹那','永劫','逆刻','時雨','久遠'],
+  forms:['刀身に時計の目盛りが刻まれ、刃先が秒針のように揺れる','刀が砂時計を抱いた形に変わる','刃が半透明になり、一秒前の自分の残像を引き連れる'],
+  shikai:[['刹那斬り','一瞬だけ時を止め、その間に一太刀だけ斬ることができる'],['巻き戻し','斬られた傷を三秒前の状態に戻す。ただし一日一回'],['遅延','斬った相手の動きを、半拍だけ遅らせ続ける']],
+  bankai:['戦場の時計を持ち主だけが進められる。他の者にとっては一瞬の出来事','敵の時間を一年分だけ早送りし、技も体も衰えさせる','十秒前の自分を呼び出し、二人で同時に斬りかかる']},
+ {k:'重',nm:['鉄','岩','磐','鋼','轟'],sys:'重圧系',c:'#a9b0b8',kw:['潰','墜','落','伏','跪','沈','圧','砕','崩','つぶれ','おちろ','ふせろ'],crowns:['天墜','重獄','大地','鉄山','磐石'],
+  forms:['刀身が倍の太さになり、地面に置くと沈みこむ','刀が巨大な鉄塊のような大刀に変わる','刃のまわりの景色がゆがみ、重さで光が曲がる'],
+  shikai:[['地伏せ','刃を向けた相手の重さを十倍にし、地面に縫いつける'],['墜星','斬撃を空に放つと、重さを持って真上から落ちてくる'],['羽落とし','自分の重さを羽のように軽くし、落ちる速さを操る']],
+  bankai:['空から巨大な岩の月が降りてきて、触れたもの全てを押しつぶす','戦場の上下を逆さにし、持ち主以外は空へ落ちていく','持ち主を中心に重力の渦が生まれ、近づくほど動けなくなる']},
+ {k:'斬',nm:['刃','鋭','剣','断','閃'],sys:'斬撃系',c:'#f4f4f4',kw:['斬','切','裂','断','穿','刻め','貫','割','きれ','さけ','たて'],crowns:['無双','一閃','万刃','絶影','天断'],
+  forms:['特に形は変わらないが、刃がこの世のどんな刀よりも鋭くなる','刃が二本に分かれ、二刀流になる','刀身が持ち主の背丈ほどに伸びる'],
+  shikai:[['一刀両断','狙ったものを、硬さに関係なく真っ二つにする'],['飛燕','斬撃を燕のように飛ばし、曲がりながら追いかけさせる'],['見切り','相手の攻撃の筋が線で見え、その線をなぞるだけで受け流せる']],
+  bankai:['千本の刀が空中に浮かび、持ち主の思い通りに斬りかかる','持ち主の一振りが、見えている景色ごと斬り裂く','斬ったという「結果」だけを先に置き、振る動作を必要としない']},
+ {k:'血',nm:['血','紅','鬼','朱','餓'],sys:'血喰系',c:'#ff4d4d',kw:['血','啜','喰','噛','餓','貪','食','くらえ','かめ','すすれ'],crowns:['紅血','餓鬼','吸血','羅刹','鬼哭'],
+  forms:['刀身が赤黒く脈打ち、生きているように熱い','柄から細い根が伸び、持ち主の腕に絡みつく','刃に牙のようなギザギザが並ぶ'],
+  shikai:[['血吸い','斬った相手の力を少しずつ吸い取り、持ち主の傷を塞ぐ'],['血の刃','流れた血を固めて、何本でも刃を作りだせる'],['餓え','空腹の時ほど斬れ味が増し、満腹だとなまくらになる']],
+  bankai:['持ち主の流した血が巨大な鬼の姿となり、主を守るように暴れまわる','戦場に流れた血すべてを支配し、紅い雨として降らせる','斬った相手の技を一つ喰らい、自分のものとして使える']},
+ {k:'月',nm:['月','星','宙','昴','望'],sys:'星月系',c:'#b8c4ff',kw:['月','星','昇','天','宙','満ちよ','かけろ','のぼれ'],crowns:['天狼','銀河','満月','流星','北辰'],
+  forms:['刀身が三日月のように大きく反りかえる','刃に星座のような光の点が浮かぶ','刀が夜空を閉じこめたような黒い刀身になる'],
+  shikai:[['月影','月の満ち欠けで能力が変わり、満月の夜は全ての傷が浅くなる'],['流れ星','刃を空へ投げると、流星となって敵の頭上に落ちる'],['星読み','斬った相手の次の三手が、星の並びで見えるようになる']],
+  bankai:['夜空を地上まで引きずり下ろし、無数の星が敵を囲んで逃がさない','巨大な月が背後に昇り、その光を浴びる者は持ち主に逆らえない','星座を結ぶ線が刃となり、戦場を星図のように切り刻む']},
+ {k:'封',nm:['鎖','縛','結','封','錠'],sys:'封縛系',c:'#ffb36b',kw:['縛','封','繋','絡','結','閉','鎖','しばれ','とじろ','つなげ'],crowns:['千縛','金剛','禁','結界','注連'],
+  forms:['刀身に鎖が巻きつき、先端に分銅がつく','刃にびっしりとお札が貼られる','刀が長い数珠に変わり、持ち主の手首に巻かれる'],
+  shikai:[['縛鎖','斬った相手に見えない鎖をつなぎ、持ち主から離れられなくする'],['封印札','刃で触れた技を一つ封じる。封じられるのは一度に一つだけ'],['結び目','空間に結び目を作り、そこを通る攻撃を止める']],
+  bankai:['戦場全体を巨大な結界で閉じ、中では持ち主の決めた掟しか通用しない','千本の注連縄が空から垂れ下がり、敵の手足と能力をまとめて縛る','相手の名前を刀に刻むと、その者の力を半分封じる']},
+ {k:'獣',nm:['狼','獅','虎','狐','牙'],sys:'獣化系',c:'#ff9a5a',kw:['吼','狩','走','駆','牙','爪','咆','はしれ','かれ','かけろ'],crowns:['百獣','天狐','大狼','鵺','麒麟'],
+  forms:['刀身が獣の牙のように太く、柄が毛皮に覆われる','刀が巨大な爪となって持ち主の腕にはまる','刃が狐の尾のように何本にも分かれる'],
+  shikai:[['獣化','持ち主の五感が獣のように鋭くなり、においで敵の居場所がわかる'],['狩り','一度狙った獲物を、どこまでも追いかける斬撃を放つ'],['咆哮','刀が吠えると、聞いた者の足がすくんで動けなくなる']],
+  bankai:['刀が山ほどの大きさの獣に変わり、持ち主はその背に乗って戦う','持ち主が半分獣の姿となり、力も速さも数倍になる','百匹の影の獣が群れとなり、敵を囲んで逃がさない']},
+];
+
+const TAILS = ['羅刹','大明神','曼荼羅','御前','大鬼','龍王','夜行','絵巻','大蛇','天狗','神楽','鳳凰','獄門','如来','大将軍','夜叉','宝珠','天女','百足','宮殿'];
+const TAILS_LONG = ['百鬼夜行','天地開闢','終焉ノ宴','千夜一夜','万象流転','永劫回帰','冥府魔道','森羅万象','天上天下','落花流水'];
+const NAME_A = ['緋','蒼','白','黒','紫','翠','金','銀','朧','宵','霧','雪','鳴','天','夜','星','炎','影','霞','鉄','朱','玄'];
+const NAME_B = ['鴉','狐','蛍','椿','龍','鷹','鹿','蓮','牡丹','鈴','灯','嵐','時雨','雷','牙','烏','蜻蛉','蝶','狼','鯱','鵺','百合','鷺','蛟','鶴','蜘蛛','狛','羅','華','夜叉','雲雀','螢','鮫','麒麟','鳳','漣','篝','簪','御影','千鳥','不知火','陽炎','山茶花','鬼','禅','刹那','燕'];
+const NAME_C = ['','','','丸','丸','姫','王'];
+const RAND_CMD = ['燃え尽きろ','凍てつけ','鳴り渡れ','吹き荒べ','呑み込め','咲き乱れろ','沈み込め','照らし尽くせ','蝕み尽くせ','響き渡れ','惑い踊れ','時を止めよ','地に伏せろ','断ち切れ','喰らい尽くせ','満ちよ','縛り上げろ','目を覚ませ','眠りに落ちろ','燃え上がれ','降り注げ','焼き払え','溶かし尽くせ','狩り尽くせ','昇れ'];
+const SPIRITS = ['白い狐面をかぶった少女','片目の大鴉','無口な老武者','九本の尾を持つ黒猫','鎧をまとった大蛇','鈴をつけた幼い子ども','雪のように白い大狼','盲目の琵琶法師','燃える鬣の獅子','背中に月を背負った鹿','口の悪い小鬼','いつも眠そうな龍','顔のない花魁','影から生える巨大な腕','羽衣をまとった天女','中身のない甲冑の武者','金色の目をした大蛙','手をつないだ双子の童女','千の目を持つ蛾','番傘をさした老婆','炎でできた鳥','氷の中で眠る少年','人の言葉を話す鯉','包帯で顔を隠した僧','三つ首の大犬','蓮の上に座る青年','笑い続ける能面','糸を操る蜘蛛の女王','星を食べる鯨','ふてぶてしい狸'];
+const COSTS = ['使うたびに体温が一度下がる','発動中はまばたきができない','解号を噛むと不発になる','雨の日は威力が半分になる','一日三回まで','使った翌日は必ず寝坊する','発動中は敬語しか話せない','刀の機嫌が悪いと鞘から抜けない','斬った相手の名前を忘れる','空腹の時しか本気を出さない','名前を呼び間違えると三日間すねる','月が出ていない夜は使えない','発動中は息を止めていなければならない','使うたびに自分の影が薄くなる','使うたびに無性に甘いものが欲しくなる','鞘に戻すまで笑ってはいけない','持ち主の髪が少しずつ白くなる','仲間に見られていると照れて弱くなる','使ったあとは猛烈に眠くなる','大声で解号を叫ばないと発動しない','左手でしか握れない','本気を出すと刀が泣く','嘘をつくと刀身が曇る','猫の前では能力が消える','発動中は自分の名前を思い出せない','毎朝刀に挨拶しないと拗ねる','能力の範囲内では自分も例外ではない','使うたびに寿命が一秒縮む','勝っても負けても三日は腹が減り続ける','刀が気に入った相手とは戦えない'];
+const TSUBA = ['丸鍔','角鍔','花形の鍔','八角の鍔','鍔なし','二重輪の鍔'];
+const LENGTH = ['脇差ほどの短刀','打刀','身の丈を超える大太刀'];
+const TIERS = [
+  {p:0.01, name:'神話級', sub:'上位1%', lo:900000, hi:999999},
+  {p:0.07, name:'伝説級', sub:'上位7%', lo:300000, hi:899999},
+  {p:0.27, name:'名刀級', sub:'上位27%', lo:80000, hi:299999},
+  {p:1.00, name:'業物級', sub:'', lo:5000, hi:79999},
+];
+const STAT_NAMES = ['攻撃','速さ','範囲','応用','扱いやすさ'];
+
+/* ===== 入力の解釈 ===== */
+function parse(raw) {
+  let s = (raw || '').trim().replace(/[「」『』"“”]/g, '').replace(/[,，､!！?？。.\s　]+/g, '、').replace(/^、+|、+$/g, '');
+  if (!s) return null;
+  const i = s.indexOf('、');
+  let cmd = i < 0 ? s : s.slice(0, i);
+  let name = '';
+  cmd = cmd.slice(0, 12); name = name.slice(0, 10);
+  return { cmd, name };
+}
+function detectAttr(cmd, name, r) {
+  for (const text of [cmd, name]) {
+    let best = null, bestPos = 1e9;
+    for (const a of ATTRS) for (const w of a.kw) { const p = text.indexOf(w); if (p >= 0 && p < bestPos) { bestPos = p; best = a; } }
+    if (best) return best;
+  }
+  return pick(r, ATTRS);
+}
+function genName(r, a) {
+  for (let t = 0; t < 30; t++) {
+    const m = r();
+    const first = m < 0.65 ? pick(r, a.nm) : pick(r, NAME_A);
+    let n = m > 0.9 ? pick(r, a.nm) + pick(r, NAME_A) : first + pick(r, NAME_B);
+    const suf = pick(r, NAME_C); if ([...n].length <= 2) n += suf;
+    if (!isNG(n) && [...n].length >= 2 && new Set(n).size === [...n].length) return n;
+  }
+  return '緋鴉';
+}
+function genBankai(r, a, name) {
+  const ok = a.crowns.filter(c => ![...c].some(ch => name.includes(ch)));
+  const crowns = ok.length ? ok : ['無明'];
+  for (let t = 0; t < 20; t++) {
+    let b; const m = r();
+    if (name.length >= 5 || m < 0.25) b = name + '・' + pick(r, TAILS_LONG);
+    else if (m < 0.75) b = pick(r, crowns) + name + pick(r, TAILS);
+    else b = pick(r, crowns) + pick(r, TAILS) + name;
+    if (!isNG(b.replace(name, '')) || t === 19) return b;
+  }
+}
+
+function forge(raw) {
+  const p = parse(raw); if (!p) return null;
+  const r = makeRng('zpk1|' + p.cmd + '|' + p.name);
+  const a = detectAttr(p.cmd, p.name, r);
+  const named = !!p.name;
+  const name = named ? p.name : genName(r, a);
+  const roll = r();
+  const tier = (typeof TIER_PARAM === 'string' && TIERS[+TIER_PARAM]) || TIERS.find(t => roll < t.p);
+  const reiatsu = Math.floor(tier.lo + r() * (tier.hi - tier.lo));
+  const shikai = pick(r, a.shikai);
+  const tierBonus = TIERS.indexOf(tier) === 0 ? 2 : TIERS.indexOf(tier) === 1 ? 1 : 0;
+  const stats = STAT_NAMES.map(() => Math.min(5, 1 + Math.floor(r() * 4) + (r() < 0.3 ? 1 : 0)));
+  for (let i = 0; i < tierBonus * 2; i++) { const j = Math.floor(r() * 5); stats[j] = Math.min(5, stats[j] + 1); }
+  return {
+    cmd: p.cmd, name, named, a, tier, reiatsu, shikai,
+    form: pick(r, a.forms), bankai: genBankai(r, a, name), bankaiDesc: pick(r, a.bankai),
+    spirit: pick(r, SPIRITS), cost: pick(r, COSTS),
+    tsuba: Math.floor(r() * TSUBA.length), length: Math.floor(r() * LENGTH.length),
+    stats, wrap: r(),
+  };
+}
+
+/* ===== 刀の絵 ===== */
+function drawSword(ctx, cx, cy, len, s) {
+  const c = s.a.c, tsubaType = s.tsuba;
+  const bladeLen = len * (s.length === 0 ? 0.55 : s.length === 1 ? 0.7 : 0.78), hiltLen = len * 0.2;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.12);
+  const x0 = -len / 2;
+  // 柄
+  const hw = len * 0.024;
+  ctx.fillStyle = '#1a1612'; ctx.fillRect(x0, -hw, hiltLen, hw * 2);
+  ctx.strokeStyle = c; ctx.lineWidth = Math.max(2, len * 0.004); ctx.globalAlpha = 0.9;
+  const step = hw * 1.6;
+  for (let x = x0 + step * 0.3; x < x0 + hiltLen - step * 0.3; x += step) {
+    ctx.beginPath(); ctx.moveTo(x, -hw); ctx.lineTo(x + step / 2, hw); ctx.moveTo(x + step / 2, -hw); ctx.lineTo(x, hw); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#8a7a5a'; ctx.fillRect(x0 - hw * 0.4, -hw * 1.05, hw * 0.6, hw * 2.1);
+  // 鍔
+  const tx = x0 + hiltLen + hw * 0.4, tr = hw * 2.6;
+  ctx.fillStyle = '#2b2620'; ctx.strokeStyle = '#c9b98f'; ctx.lineWidth = Math.max(2, len * 0.003);
+  if (tsubaType !== 4) {
+    ctx.beginPath();
+    if (tsubaType === 0 || tsubaType === 5) ctx.ellipse(tx, 0, hw * 0.7, tr, 0, 0, Math.PI * 2);
+    else if (tsubaType === 1) ctx.rect(tx - hw * 0.6, -tr, hw * 1.2, tr * 2);
+    else if (tsubaType === 3) { for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2 + Math.PI / 8; ctx.lineTo(tx + Math.cos(an) * hw * 0.7, Math.sin(an) * tr); } ctx.closePath(); }
+    else { for (let i = 0; i < 40; i++) { const an = i / 40 * Math.PI * 2, rr = 1 - 0.18 * Math.abs(Math.sin(an * 2.5)); ctx.lineTo(tx + Math.cos(an) * hw * 0.7 * rr, Math.sin(an) * tr * rr); } ctx.closePath(); }
+    ctx.fill(); ctx.stroke();
+    if (tsubaType === 5) { ctx.beginPath(); ctx.ellipse(tx, 0, hw * 0.45, tr * 0.62, 0, 0, Math.PI * 2); ctx.stroke(); }
+  }
+  // はばき
+  ctx.fillStyle = '#c9a24a'; ctx.fillRect(tx + hw * 0.7, -hw * 0.9, hw * 1.1, hw * 1.8);
+  // 刀身（反りあり）
+  const bx = tx + hw * 1.8, bw = hw * 0.85, sori = len * 0.035;
+  ctx.shadowColor = c; ctx.shadowBlur = len * 0.03;
+  const grad = ctx.createLinearGradient(0, -bw, 0, bw);
+  grad.addColorStop(0, '#f8f8f6'); grad.addColorStop(0.45, '#cfd3d6'); grad.addColorStop(1, '#7d8489');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(bx, -bw);
+  ctx.quadraticCurveTo(bx + bladeLen * 0.55, -bw - sori, bx + bladeLen, -sori * 1.6);
+  ctx.quadraticCurveTo(bx + bladeLen * 0.97, -sori * 0.6, bx + bladeLen * 0.9, -sori * 0.4 + bw * 0.4);
+  ctx.quadraticCurveTo(bx + bladeLen * 0.5, bw - sori * 0.8, bx, bw);
+  ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0;
+  // 刃文
+  ctx.strokeStyle = c; ctx.globalAlpha = 0.85; ctx.lineWidth = Math.max(1.5, len * 0.0025);
+  ctx.beginPath();
+  for (let i = 0; i <= 40; i++) {
+    const t = i / 40, x = bx + bladeLen * 0.88 * t;
+    const base = (bw - sori * 0.8 * (t * t)) * (1 - t * 0.2) - bw * 0.55;
+    const y = base + Math.sin(t * 30 + s.wrap * 6) * bw * 0.18 - sori * 0.9 * t * t;
+    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  }
+  ctx.stroke(); ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+/* ===== 結果カード ===== */
+function wrapText(ctx, text, maxW) {
+  const lines = []; let line = '';
+  for (const ch of text) {
+    if (ctx.measureText(line + ch).width > maxW && line) {
+      if ('、。」』）'.includes(ch)) { line += ch; continue; }
+      lines.push(line); line = ch;
+    } else line += ch;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+function fitFont(ctx, text, family, max, maxW) {
+  let size = max; ctx.font = `${size}px ${family}`;
+  while (ctx.measureText(text).width > maxW && size > 20) { size -= 2; ctx.font = `${size}px ${family}`; }
+  return size;
+}
+const BRUSH = '"Yuji Syuku","Hiragino Mincho ProN",serif';
+const MIN = '"Shippori Mincho","Hiragino Mincho ProN",serif';
+const MIN_B = '800 ' ;
+
+function renderCard(s) {
+  const W = 1080, P = 80, cw = W - P * 2;
+  const cv = document.createElement('canvas'); const ctx = cv.getContext('2d');
+  // 1回目で高さを測り、2回目で描く
+  const layout = draw => {
+    let y = 0;
+    const sec = (label, title, body) => {
+      if (draw) { ctx.fillStyle = s.a.c; ctx.fillRect(P, y + 4, 6, 30); ctx.fillStyle = '#9a9286'; ctx.font = `30px ${MIN}`; ctx.fillText(label, P + 24, y + 30); }
+      y += 52;
+      if (title) {
+        ctx.font = `${MIN_B}46px ${MIN}`;
+        for (const l of wrapText(ctx, title, cw - 24)) { if (draw) { ctx.fillStyle = '#fff'; ctx.fillText(l, P + 24, y + 42); } y += 58; }
+      }
+      ctx.font = `34px ${MIN}`;
+      for (const l of wrapText(ctx, body, cw - 24)) { if (draw) { ctx.fillStyle = '#e6e0d4'; ctx.fillText(l, P + 24, y + 34); } y += 52; }
+      y += 22;
+    };
+    y = 90;
+    // 解号
+    const call = `「${s.cmd}、${s.name}」`;
+    const cs = fitFont(ctx, call, BRUSH, 76, cw);
+    if (draw) { ctx.fillStyle = '#f1ece2'; ctx.textAlign = 'center'; ctx.fillText(call, W / 2, y + cs * 0.8); ctx.textAlign = 'left'; }
+    y += cs + 10;
+    // 刀
+    if (draw) drawSword(ctx, W / 2, y + 120, cw * 0.98, s);
+    y += 250;
+    // 名前
+    const ns = fitFont(ctx, s.name, BRUSH, 150, cw);
+    if (draw) { ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(s.name, W / 2, y + ns * 0.85); }
+    y += ns + 20;
+    // タグ
+    if (draw) {
+      ctx.font = `${MIN_B}36px ${MIN}`; ctx.fillStyle = s.a.c;
+      const tag = `${s.a.sys}　${s.tier.name}${s.tier.sub ? '（' + s.tier.sub + '）' : ''}`;
+      ctx.fillText(tag, W / 2, y + 36);
+      ctx.font = `32px ${MIN}`; ctx.fillStyle = '#bdb5a8';
+      ctx.fillText(`霊圧 ${s.reiatsu.toLocaleString('ja-JP')}`, W / 2, y + 90);
+      ctx.textAlign = 'left';
+    }
+    y += 140;
+    if (draw) { ctx.strokeStyle = '#3a352e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(P, y); ctx.lineTo(W - P, y); ctx.stroke(); }
+    y += 40;
+    sec('始解', s.shikai[0], s.shikai[1]);
+    sec('卍解', s.bankai, s.bankaiDesc);
+    sec('刀の化身', '', s.spirit);
+    sec('代償', '', s.cost);
+    // ステータス
+    y += 6;
+    const colW = cw / 5;
+    STAT_NAMES.forEach((n, i) => {
+      if (!draw) return;
+      const x = P + colW * i + colW / 2;
+      ctx.textAlign = 'center'; ctx.fillStyle = '#9a9286'; ctx.font = `${n.length > 3 ? 24 : 28}px ${MIN}`; ctx.fillText(n, x, y + 28);
+      for (let k = 0; k < 5; k++) { ctx.fillStyle = k < s.stats[i] ? s.a.c : '#2d2924'; ctx.fillRect(x - 60 + k * 25, y + 46, 20, 20); }
+      ctx.textAlign = 'left';
+    });
+    y += 110;
+    if (draw) {
+      ctx.fillStyle = '#6f685d'; ctx.font = `28px ${MIN}`; ctx.textAlign = 'center';
+      ctx.fillText('斬魄刀メーカー　yamada-art.github.io/play/zanpakuto/', W / 2, y + 28); ctx.textAlign = 'left';
+    }
+    y += 80;
+    return y;
+  };
+  cv.width = W; cv.height = 2000;
+  const H = layout(false);
+  cv.height = H;
+  ctx.fillStyle = '#0b0b0d'; ctx.fillRect(0, 0, W, H);
+  // 墨のにじみ
+  const r = makeRng('bg|' + s.cmd + s.name);
+  for (let i = 0; i < 6; i++) {
+    const gx = r() * W, gy = r() * H, g = ctx.createRadialGradient(gx, gy, 0, gx, gy, 300 + r() * 300);
+    g.addColorStop(0, 'rgba(255,255,255,0.045)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  const ti = TIERS.indexOf(s.tier);
+  if (ti <= 1) { // 神話級・伝説級は金の二重枠
+    ctx.strokeStyle = ti === 0 ? '#ffd43b' : '#d4b24c'; ctx.lineWidth = ti === 0 ? 8 : 5; ctx.strokeRect(20, 20, W - 40, H - 40);
+    ctx.lineWidth = 2; ctx.strokeRect(38, 38, W - 76, H - 76);
+  } else { ctx.strokeStyle = s.a.c; ctx.globalAlpha = 0.5; ctx.lineWidth = 3; ctx.strokeRect(24, 24, W - 48, H - 48); ctx.globalAlpha = 1; }
+  ctx.textBaseline = 'alphabetic';
+  layout(true);
+  return cv;
+}
+
+/* ===== 画面遷移と演出 ===== */
+let cur = null;
+const show = id => { for (const e of document.querySelectorAll('.scr')) e.classList.toggle('on', e.id === id); window.scrollTo(0, 0); };
+const wait = ms => new Promise(res => setTimeout(res, ms));
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+
+async function fontsReady(text) {
+  try { await Promise.race([Promise.all([document.fonts.load(`40px "Yuji Syuku"`, text), document.fonts.load(`40px "Shippori Mincho"`, text), document.fonts.load(`800 40px "Shippori Mincho"`, text)]), wait(2500)]); } catch (e) {}
+}
+
+// 等級ごとの演出色：業物=白、名刀=蒼、伝説=金、神話=紅金
+const RARE = [
+  { rc: '#ffd43b', rg: 'rgba(212,48,31,.75)', band: 'myth', stamp: '神話級', sc: 'gold' },
+  { rc: '#ffd43b', rg: 'rgba(255,200,60,.6)', band: 'gold', stamp: '伝説級', sc: 'gold' },
+  { rc: '#74c0fc', rg: 'rgba(116,192,252,.45)', band: '', stamp: '名刀級', sc: '' },
+  { rc: '#f1ece2', rg: 'rgba(255,255,255,.15)', band: '', stamp: '', sc: '' },
+];
+const TIER_PARAM = new URLSearchParams(location.search).get('tier'); // テスト用 ?tier=0〜3
+
+function streaks(n) {
+  let h = '';
+  for (let i = 0; i < n; i++) h += `<i class="streak" style="top:${Math.random() * 100}%;width:${20 + Math.random() * 50}%;animation-duration:${0.18 + Math.random() * 0.25}s;animation-delay:-${Math.random()}s;opacity:${0.3 + Math.random() * 0.7}"></i>`;
+  return h;
+}
+
+async function playShikai(s) {
+  const ti = TIERS.indexOf(s.tier), R = RARE[ti];
+  const fx = $('fx'); fx.className = 'on';
+  fx.style.setProperty('--c', s.a.c); fx.style.setProperty('--rc', R.rc); fx.style.setProperty('--rg', R.rg);
+  // 1. 解号を叩きつける
+  fx.innerHTML = `<div class="vt slam" id="f1" style="font-size:min(19vw,100px)">${esc(s.cmd)}</div>`;
+  await wait(200); $('f1').classList.add('go'); buzz(30); await wait(380);
+  fx.classList.add('shake'); await wait(420); fx.classList.remove('shake');
+
+  // 2. レア前兆
+  if (ti <= 1) {
+    fx.innerHTML = `<div class="aura"></div><div class="omen" id="om">${ti === 0 ? '空が<br>軋んでいる' : 'この霊圧は……'}</div>`;
+    fx.classList.add('tremble'); await wait(80); $('om').classList.add('go'); buzz([60, 60, 60, 60, 60]);
+    await wait(1300);
+    if (ti === 0) {
+      fx.insertAdjacentHTML('beforeend', `<svg class="crack" viewBox="0 0 100 100" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M52 0 L47 18 L56 30 L44 47 L58 62 L49 80 L54 100"/><path vector-effect="non-scaling-stroke" d="M44 47 L20 52 L8 44 L0 48"/><path vector-effect="non-scaling-stroke" d="M58 62 L78 58 L90 68 L100 64"/></svg>`);
+      buzz(200); await wait(650);
+      fx.insertAdjacentHTML('beforeend', '<div class="leaf" id="lf"></div>');
+      await wait(30); $('lf').classList.add('go'); await wait(380);
+    }
+    fx.classList.remove('tremble');
+  } else if (ti === 2) {
+    fx.insertAdjacentHTML('beforeend', '<div class="flashC" id="fc"></div>');
+    await wait(20); $('fc').classList.add('go'); await wait(300);
+  }
+
+  // 3. カットイン
+  fx.innerHTML = `<div class="band ${R.band}" id="band">${streaks(16)}<div class="wm">${s.a.sys}</div><canvas class="bandSword" id="bsw" width="1100" height="300"></canvas><div class="bandTxt">${esc(s.cmd)}</div></div><div class="cutline" id="cl"></div>`;
+  const bc = $('bsw').getContext('2d'); drawSword(bc, 550, 160, 1040, s);
+  await wait(20); $('band').classList.add('in'); buzz(40);
+  await wait(ti <= 1 ? 1100 : 850);
+  $('cl').classList.add('go'); buzz(80); await wait(160);
+  $('band').classList.add('out'); await wait(200);
+
+  // 4. 名乗り
+  fx.innerHTML = `${ti <= 1 ? '<div class="aura"></div>' : ''}<div class="nameWrap"><div class="vt slam" id="f2" style="font-size:min(24vw,${[...s.name].length > 3 ? 110 : 150}px);color:${s.a.c};text-shadow:0 0 24px ${R.rg}">${esc(s.name)}</div><div class="nanori" id="nn">— 我が名は —</div></div>${R.stamp ? `<div class="stamp ${R.sc}" id="st">${R.stamp}</div>` : ''}`;
+  await wait(30); $('f2').classList.add('go'); buzz(ti <= 1 ? [80, 40, 160] : 60); fx.classList.add('shake');
+  await wait(300); $('nn').classList.add('go');
+  if (R.stamp) { await wait(450); $('st').classList.add('go'); buzz(50); }
+  await wait(ti <= 1 ? 1300 : 900);
+  fx.classList.remove('shake');
+  fx.insertAdjacentHTML('beforeend', '<div class="slash go" style="--c:' + R.rc + '"></div>');
+  await wait(260);
+  fx.classList.add('white'); await wait(120);
+  fx.className = ''; fx.innerHTML = '';
+}
+
+async function playBankai(s) {
+  const fx = $('fx'); fx.className = 'on'; fx.style.setProperty('--c', s.a.c);
+  fx.innerHTML = `<div class="vt slam" id="b0" style="font-size:min(36vw,190px);letter-spacing:.1em">卍解</div>`;
+  await wait(200);
+  $('b0').classList.add('go'); buzz([40, 40, 120]); await wait(380);
+  fx.classList.add('shake'); await wait(900);
+  fx.classList.remove('shake');
+  const len = [...s.bankai].length;
+  const fs = Math.min(110, Math.floor((window.innerHeight * 0.78) / Math.max(4, len)));
+  fx.innerHTML = `<div class="vt slam" id="b1" style="font-size:${fs}px;color:${s.a.c}">${esc(s.bankai)}</div><div class="slash" id="sl"></div>`;
+  await wait(60); $('b1').classList.add('go'); buzz(120); await wait(300);
+  fx.classList.add('shake'); await wait(1100);
+  $('sl').classList.add('go'); await wait(260);
+  fx.classList.add('white'); await wait(140);
+  fx.className = ''; fx.innerHTML = '';
+}
+
+function esc(t) { return String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function fillShikai(s) {
+  document.body.style.setProperty('--c', s.a.c);
+  $('sCall').textContent = `${s.cmd}、`;
+  $('sName').textContent = s.name;
+  $('sTag').innerHTML = `<span>${s.a.sys}</span><span>${LENGTH[s.length]}・${TSUBA[s.tsuba]}</span>`;
+  $('sForm').textContent = s.form;
+  $('sAbName').textContent = s.shikai[0];
+  $('sAbDesc').textContent = s.shikai[1];
+  const cv = $('swordCv'), ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  drawSword(ctx, cv.width / 2, cv.height / 2 + 10, cv.width * 0.96, s);
+}
+
+function shareText(s) {
+  return `「${s.cmd}、${s.name}」\n⚔️${s.a.sys}・${s.tier.name}（霊圧${s.reiatsu.toLocaleString('ja-JP')}）\n始解：${s.shikai[0]}\n卍解：${s.bankai}\n代償：${s.cost}\n#斬魄刀メーカー`;
+}
+function shareUrl(s) {
+  return (SHARE_URL || location.href.split(/[?#]/)[0]) + '?k=' + encodeURIComponent(s.cmd);
+}
+
+let busy = false;
+async function start() {
+  if (busy) return;
+  const s = forge($('kaigo').value);
+  if (!s) { $('err').textContent = '解号を入力してください（例：燃え尽きろ）'; return; }
+  $('err').textContent = ''; busy = true; cur = s;
+  $('kaigo').blur();
+  await fontsReady(s.cmd + s.name + s.bankai + '卍解始');
+  await playShikai(s);
+  fillShikai(s); show('shikai');
+  busy = false;
+}
+async function bankai() {
+  if (busy || !cur) return; busy = true;
+  const s = cur;
+  await fontsReady(Object.values(s).join('') + s.shikai.join('') + '霊圧代償化身');
+  const cv = renderCard(s);
+  await playBankai(s);
+  $('card').src = cv.toDataURL('image/png');
+  $('shareBtn').href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText(s))}&url=${encodeURIComponent(shareUrl(s))}`;
+  // 画像つき共有（対応端末のみ）
+  const btn = $('imgShareBtn'); btn.style.display = 'none'; btn.onclick = null;
+  cv.toBlob(blob => {
+    if (!blob) return;
+    const file = new File([blob], 'zanpakuto.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      btn.style.display = 'block';
+      btn.onclick = () => navigator.share({ files: [file], text: shareText(s) + '\n' + shareUrl(s) }).catch(() => {});
+    }
+  });
+  show('result');
+  busy = false;
+}
+
+$('startBtn').onclick = start;
+$('kaigo').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) start(); });
+$('randBtn').onclick = () => {
+  const r = Math.random;
+  $('kaigo').value = pick(r, RAND_CMD);
+  start();
+};
+$('bankaiBtn').onclick = bankai;
+$('againBtn').onclick = () => { $('kaigo').value = ''; history.replaceState(null, '', location.pathname); show('title'); };
+
+// シェアされたURLから来た人は同じ解号を入れた状態で始める
+const k = new URLSearchParams(location.search).get('k');
+if (k) $('kaigo').value = k.split('、')[0].slice(0, 12);
+show('title');
+</script>
+</body>
+</html>
