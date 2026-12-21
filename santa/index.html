@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>サンタ審査局｜その子に、プレゼントか石炭か</title>
-<meta name="description" content="あなたはサンタ。窓口に来る子供の通知表とセリフを見て、プレゼントか石炭かを決める。飴の賄賂に注意。">
+<meta name="description" content="あなたはサンタ。煙突から家に入り、寝ている子供の通知表と寝言を見て、プレゼントか石炭かを決める。アメの賄賂に注意。">
 <meta property="og:title" content="サンタ審査局 その子に、プレゼントか石炭か">
 <meta property="og:description" content="通知表・写真・手紙・セリフを見比べて、いい子だけにプレゼントを。飴の賄賂に注意。">
 <meta property="og:url" content="https://yamada-art.github.io/play/santa/">
@@ -32,7 +32,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
 
 /* 窓口 */
 #stage{position:relative;flex:1 1 auto;min-height:150px;background:#0b1530;overflow:hidden;border-bottom:3px solid #000}
-#scene{width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+#scene{width:100%;height:100%}
 #bubble{position:absolute;left:6px;right:6px;top:6px;background:#fff8e8;color:#2a1a10;border:2px solid #000;padding:6px 9px;font-size:15px;line-height:1.35;min-height:2.2em;opacity:0;transform:translateY(-4px);transition:opacity .15s,transform .15s}
 #bubble.on{opacity:1;transform:none}
 #bubble:after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-6px;border:6px solid transparent;border-top-color:#000;border-bottom:0}
@@ -142,7 +142,7 @@ td.att{background:#f7e3a8}
       <div class="help">お手伝い：<span id="cHelp"></span></div>
     </div>
     <div class="paper" id="letter">
-      <h4>サンタさんへの手紙</h4>
+      <h4>枕元の手紙</h4>
       <div class="wish" id="lWish"></div>
       <div class="sig" id="lSig"></div>
     </div>
@@ -158,7 +158,7 @@ td.att{background:#f7e3a8}
 
   <div class="panel" id="memoP">
     <div class="memo" id="memoBox"></div>
-    <button class="pbtn" id="memoGo">窓口をあける</button>
+    <button class="pbtn" id="memoGo">配達に出発する</button>
   </div>
 
   <div class="panel" id="ruleP">
@@ -192,7 +192,7 @@ const RULES = [
   {k:'att', day:1, t:'通知表の「生活態度」がCの子には石炭。', s:'国語・算数・体育の成績は関係ない。'},
   {k:'age', day:1, t:'プレゼントは12歳まで。13歳以上には石炭。', s:'子供のふりをした大人に注意。'},
   {k:'lie', day:2, t:'カードと食い違うことを言う子には石炭。', s:'年齢・成績・お手伝いの回数のウソを見抜け。'},
-  {k:'photo', day:3, t:'カードの写真と顔が違う子には石炭。', s:'なりすまし。髪・メガネをよく見ること。'},
+  {k:'photo', day:3, t:'カードの写真と寝顔が違う子には石炭。', s:'なりすまし。髪・メガネをよく見ること。'},
   {k:'sig', day:3, t:'手紙の名前がカードと違う子には石炭。', s:'兄弟の手紙を持ってくる子がいる。'},
 ];
 const DAYS = [
@@ -202,7 +202,7 @@ const DAYS = [
 ];
 const NOTES = [
   'ルールに当てはまらない子には、プレゼントを渡すこと。',
-  'お菓子を差し出す子が現れはじめた。判定には一切関係ない。食べるのは自由だが……。',
+  '枕元にアメを置いて待っている子が現れはじめた。判定には一切関係ない。食べるのは自由だが……。',
   '今夜が最終日。全部のルールを同時に見ること。',
 ];
 const active = d => RULES.filter(r => r.day <= d);
@@ -354,7 +354,8 @@ function drawKid(c, ox, oy, s, t, ex){
   // 目・まゆ
   R(12,13,3,1,big?H:'#3b2416'); R(18,13,3,1,big?H:'#3b2416');
   if (big){ R(12,12,3,1,H); R(18,12,3,1,H); }
-  if (ex === 'cry'){ R(12,15,3,1,dark); R(18,15,3,1,dark); }
+  if (ex && ex.startsWith('sleep')){ R(12,16,3,1,dark); R(18,16,3,1,dark); }
+  else if (ex === 'cry'){ R(12,15,3,1,dark); R(18,15,3,1,dark); }
   else { R(12,15,2,2,dark); R(18,15,2,2,dark); }
   if (t.glasses){ const gl = '#202838';
     R(11,14,4,1,gl); R(11,17,4,1,gl); R(11,14,1,4,gl); R(14,14,1,4,gl);
@@ -365,7 +366,10 @@ function drawKid(c, ox, oy, s, t, ex){
   if (big){ R(12,18,8,2,H); R(11,19,1,1,H); R(20,19,1,1,H); for (let i=0;i<5;i++) R(11+i*2+(i%2),22,1,1,'#7a6a60'); }
   // 口
   const M = '#7a2a20';
-  if (ex === 'happy'){ R(14,20,5,1,M); R(15,21,3,1,'#d8505a'); }
+  if (ex === 'sleep'){ R(15,21,2,1,M); }
+  else if (ex === 'sleephappy'){ R(14,20,1,1,M); R(15,21,3,1,M); R(18,20,1,1,M); }
+  else if (ex === 'sleepsad'){ R(15,21,3,1,M); R(14,22,1,1,M); R(18,22,1,1,M); R(23,9,1,3,'#6ab0ff'); R(9,12,4,1,dark); R(19,12,4,1,dark); }
+  else if (ex === 'happy'){ R(14,20,5,1,M); R(15,21,3,1,'#d8505a'); }
   else if (ex === 'cry'){ R(15,21,3,1,M); R(14,22,1,1,M); R(18,22,1,1,M); R(12,16,1,4,'#6ab0ff'); R(20,16,1,4,'#6ab0ff'); }
   else if (ex === 'smirk'){ R(15,21,3,1,M); R(18,20,1,1,M); }
   else if (!big){ R(14,20,1,1,M); R(15,21,3,1,M); R(18,20,1,1,M); }
@@ -380,34 +384,116 @@ function drawCandy(c){
   R(4,4,8,8,'#e0303a'); R(3,5,10,6,'#e0303a'); R(5,5,2,2,'#ffb0b0'); R(7,8,4,1,'#ffd36b'); R(6,10,4,1,'#ffd36b');
 }
 
-/* 窓口の背景 */
+/* ================= 場面（屋根の上・子供部屋） ================= */
 const sc = $('scene').getContext('2d');
 const flakes = Array.from({length:40}, () => ({x:Math.random()*160, y:Math.random()*90, v:.15+Math.random()*.3}));
-const houses = [[4,52,22,18],[30,58,18,12],[108,54,24,16],[136,50,22,20]];
-let kidX = -60, kidTarget = 48, kidExpr = 'n', curKid = null;
-function drawScene(){
-  const c = sc;
-  c.fillStyle = '#0b1530'; c.fillRect(0,0,160,90);
-  c.fillStyle = '#132250'; c.fillRect(0,40,160,30);
-  c.fillStyle = '#fff6c8'; c.fillRect(132,8,6,6); c.fillStyle = '#0b1530'; c.fillRect(134,7,6,5); // 月
-  [[12,10],[40,6],[70,14],[96,5],[118,18],[150,26],[24,26]].forEach(([x,y]) => { c.fillStyle = '#cfd8ff'; c.fillRect(x,y,1,1); });
-  houses.forEach(([x,y,w,h]) => {
-    c.fillStyle = '#1e1a2e'; c.fillRect(x,y,w,h);
-    c.fillStyle = '#e8eef8'; c.fillRect(x-1,y-2,w+2,3);
-    c.fillStyle = '#ffcf6a'; c.fillRect(x+4,y+5,3,3); c.fillRect(x+w-8,y+5,3,3);
-  });
-  c.fillStyle = '#e8eef8'; c.fillRect(0,68,160,22);
-  c.fillStyle = '#ffffff';
-  flakes.forEach(f => { c.fillRect(Math.round(f.x), Math.round(f.y), 1, 1); f.y += f.v; f.x += Math.sin(f.y/7)*.15; if (f.y > 90){ f.y = -2; f.x = Math.random()*160; } });
-  if (curKid) drawKid(c, Math.round(kidX), 26, 2, curKid.traits, kidExpr);
-  // 窓口の枠とカウンター
-  c.fillStyle = '#3a2418'; c.fillRect(0,0,160,3); c.fillRect(0,0,3,90); c.fillRect(157,0,3,90);
-  c.fillStyle = '#6a4228'; c.fillRect(0,80,160,10); c.fillStyle = '#8a5a34'; c.fillRect(0,80,160,2);
-  c.fillStyle = '#2f7a3a'; for (let x=6;x<154;x+=10){ c.fillRect(x,3,6,2); } c.fillStyle = '#c8352a'; for (let x=11;x<154;x+=10){ c.fillRect(x,3,3,2); }
+let kidExpr = 'sleep', curKid = null, phase = 'roof', phaseStart = 0, candyOnStand = false;
+const SANTA = {g:'b',skin:'#f6d3b3',hair:'#e8eef8',style:'bald',hat:{t:'knit',c:'#c8352a'},glasses:false,coat:'#c8352a',scarf:'#f3efe6',adult:true};
+function drawSanta(c, x, y, s){
+  drawKid(c, x, y, s, SANTA, 'n');
+  const R = (a,b,w,h,col) => { c.fillStyle = col; c.fillRect(x+a*s, y+b*s, w*s, h*s); };
+  R(9,18,14,6,'#f3efe6'); R(11,24,10,2,'#f3efe6'); R(14,20,4,1,'#7a2a20');
 }
-function loop(){
-  kidX += (kidTarget - kidX) * .2;
-  drawScene();
+function snow(c, x0, y0, w, h){
+  c.fillStyle = '#ffffff';
+  flakes.forEach(f => {
+    const x = x0 + (f.x % w), y = y0 + (f.y % h);
+    c.fillRect(Math.round(x), Math.round(y), 1, 1);
+  });
+}
+function stepFlakes(){ flakes.forEach(f => { f.y += f.v; f.x += Math.sin(f.y/7)*.15 + 160; f.x %= 160; if (f.y > 90) f.y -= 90; }); }
+function roofShape(c, cx, top, half, h, col){ // 三角屋根
+  for (let i=0;i<h;i++){ const w = Math.round(half * i / h); c.fillStyle = col; c.fillRect(cx-w, top+i, w*2, 1); }
+}
+function drawRoof(c, t){
+  c.fillStyle = '#0b1530'; c.fillRect(0,0,160,90);
+  [[12,10],[40,6],[70,14],[96,5],[118,18],[150,26],[24,26],[58,30]].forEach(([x,y]) => { c.fillStyle = '#cfd8ff'; c.fillRect(x,y,1,1); });
+  c.fillStyle = '#fff6c8'; c.fillRect(132,8,8,8); c.fillStyle = '#0b1530'; c.fillRect(135,7,7,6);
+  // 遠くの家
+  roofShape(c, 20, 44, 26, 14, '#1a1830'); c.fillStyle = '#1a1830'; c.fillRect(0,58,46,32);
+  roofShape(c, 140, 40, 26, 16, '#1a1830'); c.fillStyle = '#1a1830'; c.fillRect(114,56,46,34);
+  c.fillStyle = '#ffcf6a'; c.fillRect(10,64,4,4); c.fillRect(30,66,4,4); c.fillRect(128,62,4,4); c.fillRect(146,66,4,4);
+  snow(c, 0, 0, 160, 90);
+  // 目の前の屋根
+  c.fillStyle = '#5a2a28'; c.fillRect(0,64,160,26);
+  c.fillStyle = '#4a2020'; for (let y=68;y<90;y+=5) c.fillRect(0,y,160,1);
+  c.fillStyle = '#e8eef8'; c.fillRect(0,61,160,4);
+  // サンタ（煙突に入っていく）
+  const k = Math.min(1, t / 750);
+  const sy = Math.round(-6 + k * 44);
+  if (curKid) drawSanta(c, 64, sy, 1);
+  // 煙突
+  c.fillStyle = '#8a3a2a'; c.fillRect(66,32,28,32);
+  c.fillStyle = '#6a2a20'; for (let y=36;y<64;y+=5){ c.fillRect(66,y,28,1); for (let x=66+(y%10?0:6);x<94;x+=12) c.fillRect(x,y-4,1,4); }
+  c.fillStyle = '#3a1a14'; c.fillRect(64,28,32,5);
+  c.fillStyle = '#e8eef8'; c.fillRect(63,26,34,3);
+}
+function drawZ(c, x, y){ c.fillStyle = '#cfd8ff'; c.fillRect(x,y,4,1); c.fillRect(x+2,y+1,1,1); c.fillRect(x+1,y+2,1,1); c.fillRect(x,y+3,4,1); }
+function drawRoom(c, now){
+  c.fillStyle = '#2a2340'; c.fillRect(0,0,160,90);
+  c.fillStyle = '#332b4c'; for (let y=4;y<78;y+=8) for (let x=(y%16?4:0);x<160;x+=8) c.fillRect(x,y,1,1);
+  // 床
+  c.fillStyle = '#3a2a20'; c.fillRect(0,78,160,12); c.fillStyle = '#2e2018'; c.fillRect(0,82,160,1); c.fillRect(0,86,160,1);
+  // 窓
+  c.fillStyle = '#5a3d2b'; c.fillRect(6,8,32,34);
+  c.fillStyle = '#0b1530'; c.fillRect(8,10,28,30);
+  c.fillStyle = '#fff6c8'; c.fillRect(26,13,5,5); c.fillStyle = '#0b1530'; c.fillRect(28,12,4,4);
+  snow(c, 8, 10, 28, 30);
+  c.fillStyle = '#5a3d2b'; c.fillRect(21,10,2,30); c.fillRect(8,24,28,2);
+  c.fillStyle = '#e8eef8'; c.fillRect(8,38,28,2);
+  // 暖炉
+  c.fillStyle = '#6a2a20'; c.fillRect(124,42,36,36);
+  c.fillStyle = '#5a2218'; for (let y=46;y<78;y+=4) c.fillRect(124,y,36,1);
+  c.fillStyle = '#140808'; c.fillRect(132,58,22,20);
+  const fl = Math.floor(now/180)%2;
+  c.fillStyle = '#e0601a'; c.fillRect(136,72,14,4); c.fillStyle = '#ffb040'; c.fillRect(139+fl*3,69,5,4);
+  c.fillStyle = '#8a5a34'; c.fillRect(120,38,40,4);
+  // 靴下
+  c.fillStyle = '#f3efe6'; c.fillRect(134,42,10,3);
+  c.fillStyle = '#c8352a'; c.fillRect(135,45,8,10); c.fillRect(135,53,12,5);
+  // ベッド
+  c.fillStyle = '#7a4a2a'; c.fillRect(40,36,80,40); c.fillRect(44,33,72,3);
+  c.fillStyle = '#5a3418'; c.fillRect(44,40,72,1);
+  c.fillStyle = '#e8e8f0'; c.fillRect(50,52,60,16);
+  if (curKid) drawKid(c, 48, 24, 2, curKid.traits, kidExpr);
+  // ふとん
+  c.fillStyle = '#2f6b3a'; c.fillRect(36,70,88,20);
+  c.fillStyle = '#e8eef8'; c.fillRect(36,70,88,3);
+  c.fillStyle = '#3f8a4a'; for (let x=40;x<124;x+=12) for (let y=76;y<90;y+=8) c.fillRect(x+((y/8)%2?6:0),y,4,4);
+  // ナイトテーブル
+  c.fillStyle = '#6a4228'; c.fillRect(10,60,24,18); c.fillStyle = '#8a5a34'; c.fillRect(8,58,28,3);
+  if (candyOnStand){
+    c.fillStyle = '#f3efe6'; c.fillRect(11,56,14,2);
+    c.drawImage($('candyCv'), 10, 42);
+    c.fillStyle = '#fff8e8'; c.fillRect(26,50,8,8); c.fillStyle = '#6a7ab0'; c.fillRect(27,52,6,1); c.fillRect(27,54,5,1);
+  }
+  // Zzz
+  if (kidExpr === 'sleep'){ const z = Math.floor(now/400)%3; drawZ(c, 112, 30 - z*3); if (z>0) drawZ(c, 117, 22 - z*2); }
+}
+// 画面の縦横比に合わせてキャンバスの高さを変え、絵は下端にそろえる
+let SH = 90;
+function fitScene(){
+  const r = $('stage').getBoundingClientRect();
+  if (!r.width) return;
+  SH = Math.max(90, Math.min(220, Math.round(160 * r.height / r.width)));
+  if ($('scene').height !== SH) $('scene').height = SH;
+}
+addEventListener('resize', fitScene);
+function loop(now){
+  stepFlakes();
+  const t = now - phaseStart;
+  const c = sc, top = SH - 90;
+  c.setTransform(1,0,0,1,0,0);
+  if (phase === 'roof'){
+    c.fillStyle = '#0b1530'; c.fillRect(0,0,160,SH);
+    c.fillStyle = '#cfd8ff'; for (let i=0;i<top;i+=7) c.fillRect((i*37)%160, i, 1, 1);
+  } else {
+    c.fillStyle = '#2a2340'; c.fillRect(0,0,160,SH);
+    c.fillStyle = '#332b4c'; for (let y=4-((top)%8+8)%8;y<top;y+=8) for (let x=0;x<160;x+=8) c.fillRect(x+((y+top)%16?4:0),y,1,1);
+  }
+  c.setTransform(1,0,0,1,0,top);
+  if (phase === 'roof') drawRoof(c, t); else drawRoom(c, now);
+  c.setTransform(1,0,0,1,0,0);
   requestAnimationFrame(loop);
 }
 
@@ -416,20 +502,21 @@ function drawTitle(){
   const c = $('tCv').getContext('2d');
   c.fillStyle = '#0b1530'; c.fillRect(0,0,160,120);
   for (let i=0;i<50;i++){ c.fillStyle = i%3?'#cfd8ff':'#fff'; c.fillRect(rnd(160), rnd(70), 1, 1); }
-  c.fillStyle = '#e8eef8'; c.fillRect(0,92,160,28);
-  // 建物：審査局
-  c.fillStyle = '#5a2a20'; c.fillRect(30,46,100,48);
-  c.fillStyle = '#e8eef8'; c.fillRect(26,42,108,5);
-  c.fillStyle = '#3a1a14'; c.fillRect(66,60,28,24);
-  c.fillStyle = '#ffcf6a'; c.fillRect(68,62,24,14);
-  c.fillStyle = '#6a4228'; c.fillRect(64,76,32,4);
-  c.fillStyle = '#ffcf6a'; c.fillRect(38,56,10,8); c.fillRect(112,56,10,8);
-  c.fillStyle = '#efe3c6'; c.fillRect(58,50,44,7); c.fillStyle = '#b23a2c'; c.fillRect(60,52,40,3);
-  // 列にならぶ子供たち
-  const q = [[100,'b'],[120,'g'],[140,'b'],[4,'g']];
-  q.forEach(([x,g],i) => drawKid(c, x, 92-22+ (i%2), 1, makeTraits(g, false), 'n'));
-  drawKid(c, 64, 60, 1, {g:'b',skin:'#f6d3b3',hair:'#e8eef8',style:'bald',hat:{t:'knit',c:'#c8352a'},glasses:true,coat:'#c8352a',scarf:'#f3efe6',adult:true}, 'n');
-  c.fillStyle = '#f3efe6'; c.fillRect(64+9,60+19,14,5); c.fillRect(64+11,60+24,10,2); c.fillStyle = '#7a2a20'; c.fillRect(64+14,60+20,4,1);
+  c.fillStyle = '#fff6c8'; c.fillRect(120,12,12,12); c.fillStyle = '#0b1530'; c.fillRect(124,10,10,9);
+  // 家並み
+  const hs = [[22,70,26,'#3a2030'],[80,62,34,'#5a2a28'],[140,72,26,'#3a2030']];
+  hs.forEach(([cx,top,half,col]) => {
+    c.fillStyle = col === '#5a2a28' ? '#8a3a2a' : '#2a1a24';
+    c.fillRect(cx+half/2-2, top-4, 8, 14);
+    roofShape(c, cx, top, half, 20, col);
+    c.fillStyle = '#e8eef8'; c.fillRect(cx+half/2-3, top-6, 10, 2);
+    c.fillStyle = '#241a28'; c.fillRect(cx-half+2, top+20, half*2-4, 40);
+    c.fillStyle = '#ffcf6a'; c.fillRect(cx-8, top+28, 6, 6); c.fillRect(cx+4, top+28, 6, 6);
+  });
+  c.fillStyle = '#e8eef8'; c.fillRect(0,108,160,12);
+  // 屋根の上のサンタと袋
+  drawSanta(c, 64, 38, 1);
+  c.fillStyle = '#8a6a3a'; c.fillRect(54,56,12,12); c.fillRect(56,53,8,3); c.fillStyle = '#6a4a2a'; c.fillRect(58,52,4,2);
   c.fillStyle = '#fff'; for (let i=0;i<30;i++) c.fillRect(rnd(160), rnd(120), 1, 1);
 }
 
@@ -443,7 +530,7 @@ function showMemo(){
   const rules = active(d);
   let html = '';
   if (st.played){
-    html += `<p class="sum">${d-1}日目の結果：審査 ${st.dayN}人／正解 ${st.dayC}／ミス ${st.dayW}</p>`;
+    html += `<p class="sum">${d-1}日目の結果：配達 ${st.dayN}軒／正解 ${st.dayC}／ミス ${st.dayW}</p>`;
   }
   html += `<h2>北極本部より通達</h2><h3>${d}日目　${DAYS[d-1].date}</h3><ol>`;
   rules.forEach(r => { html += `<li>${r.day === d && d > 1 ? '<span class="new">新</span>' : ''}${r.t}<small>${r.s}</small></li>`; });
@@ -462,7 +549,7 @@ function startDay(){
   $('memoP').classList.remove('on');
   st.dayC = st.dayW = st.dayN = 0; st.kidIdx = 0; st.played = true;
   st.timer = DAYS[st.day-1].time;
-  st.running = true;
+  st.running = true; fitScene();
   $('hDay').textContent = st.day + '日目';
   updHud();
   nextKid();
@@ -480,7 +567,7 @@ function tick(now){
 }
 function updHud(){
   const t = Math.ceil(st.timer);
-  $('hTime').textContent = `残り ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;
+  $('hTime').textContent = `夜明けまで ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;
   $('hTime').classList.toggle('low', st.running && st.timer <= 10);
   $('hScore').innerHTML = `<b>○${st.correct}</b> <i>×${st.wrong}</i>`;
 }
@@ -503,33 +590,36 @@ function setDocsVisible(v){ ['card','letter'].forEach(id => $(id).style.visibili
 function nextKid(){
   if (!st.running) return;
   const k = newKid(st.day, st.kidIdx++);
-  curKid = k; kidExpr = 'n';
-  kidX = -60; kidTarget = 48;
+  curKid = k; kidExpr = 'sleep'; candyOnStand = false;
+  phase = 'roof'; phaseStart = performance.now();
   fillDocs(k); setDocsVisible(true);
   st.busy = true;
-  $('bubble').classList.remove('on');
+  $('bubble').textContent = `${k.fam}さんの家`;
+  $('bubble').classList.add('on');
+  sfx(330,.05); setTimeout(()=>sfx(260,.05),120); setTimeout(()=>sfx(200,.08),240);
   setTimeout(() => {
-    $('bubble').textContent = k.line;
-    $('bubble').classList.add('on');
+    if (curKid !== k) return;
+    phase = 'room';
+    $('bubble').textContent = '（寝言）' + k.line;
     st.busy = false;
     if (k.bribe){
       setTimeout(() => {
         if (curKid !== k || k.done) return;
-        $('bubble').textContent = bribeLine(k);
+        $('bubble').textContent = '（枕元のメモ）' + bribeLine(k);
+        candyOnStand = true;
         $('candy').classList.add('on');
         sfx(880,.06);
-      }, 1400);
+      }, 1300);
     }
-  }, 350);
+  }, 800);
 }
 
 function eatCandy(){
   const k = curKid; if (!k || k.ate || k.done) return;
   k.ate = true; st.candy++;
-  $('candy').classList.remove('on');
+  $('candy').classList.remove('on'); candyOnStand = false;
   st.timer += 3;
   $('plus').classList.remove('on'); void $('plus').offsetWidth; $('plus').classList.add('on');
-  kidExpr = k.vio ? 'smirk' : 'happy';
   sfx(1200,.05); setTimeout(()=>sfx(1500,.05),70);
 }
 
@@ -537,7 +627,7 @@ function judge(v){
   const k = curKid;
   if (!st.running || st.busy || !k || k.done) return;
   k.done = true; st.busy = true;
-  $('candy').classList.remove('on');
+  $('candy').classList.remove('on'); candyOnStand = false;
   st.seen++; st.dayN++;
   v === 'present' ? st.presents++ : st.coals++;
   const st_ = $('stamp');
@@ -548,21 +638,22 @@ function judge(v){
   const ok = v === k.verdict;
   if (ok){ st.correct++; st.dayC++; } else { st.wrong++; st.dayW++; }
   let r;
-  if (v === 'present'){ kidExpr = 'happy'; r = k.adult ? 'しめしめ……' : k.vio ? 'ちょろいね！' : pick(['やったー！','ありがとう！','わーい！']); }
-  else { kidExpr = 'cry'; r = k.adult ? 'バレたか……' : k.vio ? pick(['ちぇっ……','なんでバレたの！？','うわーん！']) : pick(['えっ……','うそでしょ……','うわーん！']); }
+  if (v === 'present'){ kidExpr = 'sleephappy'; r = k.adult ? '（寝言）しめしめ……' : k.vio ? '（寝言）むにゃ……ちょろいね……' : pick(['（寝言）むにゃ……やったぁ……','（寝言）サンタさん、ありがと……','（寝言）えへへ……']); }
+  else if (k.adult){ kidExpr = 'n'; r = '……チッ。（起きてた）'; }
+  else { kidExpr = 'sleepsad'; r = k.vio ? pick(['（寝言）うぅ……なんでバレたの……','（寝言）ちぇっ……','（寝言）石炭はいやだ……']) : pick(['（寝言）うーん……うーん……','（寝言）いい子にしてたのに……','（寝言）さむい……']); }
   $('bubble').textContent = r;
   if (!ok) cite(k, v);
   record(k, v, ok);
   updHud();
-  setTimeout(() => { kidTarget = 180; setDocsVisible(false); }, 650);
-  setTimeout(() => { nextKid(); }, 1050);
+  setTimeout(() => { setDocsVisible(false); }, 750);
+  setTimeout(() => { nextKid(); }, 1000);
 }
 
 const WHY = {
   att:'生活態度がCの子にプレゼントを渡した',
   age:'13歳以上にプレゼントを渡した',
   lie:'ウソをついた子にプレゼントを渡した',
-  photo:'写真と顔が違う子にプレゼントを渡した',
+  photo:'写真と寝顔が違う子にプレゼントを渡した',
   sig:'手紙の名前がカードと違う子にプレゼントを渡した',
 };
 function cite(k, v){
@@ -598,8 +689,9 @@ function endDay(){
   st.running = false; st.busy = true;
   curKid && (curKid.done = true);
   $('candy').classList.remove('on');
-  $('bubble').textContent = '本日の窓口は終了です。';
-  kidTarget = 180;
+  candyOnStand = false;
+  $('bubble').textContent = '夜が明けた！今夜の配達はここまで。';
+  phase = 'roof'; phaseStart = performance.now() - 10000; curKid = null;
   setTimeout(() => {
     if (st.day >= 3) return result();
     st.day++;
@@ -609,7 +701,7 @@ function endDay(){
 
 function titleOf(){
   const n = st.correct + st.wrong, acc = n ? st.correct / n : 0;
-  if (n < 6) return ['居眠りサンタ','窓口でほぼ寝ていた'];
+  if (n < 6) return ['居眠りサンタ','ソリでほぼ寝ていた'];
   if (st.coals === 0) return ['甘すぎサンタ','全員にプレゼントを配った'];
   if (st.presents === 0) return ['石炭配り職人','全員に石炭を配った'];
   if (st.brib >= 2) return ['アメで動くサンタ','賄賂に弱い'];
@@ -626,9 +718,9 @@ function result(){
   const hl = st.hl.sort((a,b) => b.pri - a.pri).filter((h,i,a) => a.findIndex(x => x.s === h.s) === i).slice(0,3);
   $('resBox').innerHTML = `<h2>サンタ審査局　勤務評価</h2>
     <p class="rank">あなたの称号</p><h3>「${t}」</h3><p class="rank">${why}</p>
-    <div class="stats"><span>審査した子</span><span>${n}人</span><span>正しく裁いた</span><span>${st.correct}人（${acc}%）</span><span>ミス</span><span>${st.wrong}回</span><span>食べた賄賂のアメ</span><span>${st.candy}個</span></div>
+    <div class="stats"><span>まわった家</span><span>${n}軒</span><span>正しく裁いた</span><span>${st.correct}人（${acc}%）</span><span>ミス</span><span>${st.wrong}回</span><span>食べた賄賂のアメ</span><span>${st.candy}個</span></div>
     ${hl.length ? '<ul class="hl">' + hl.map(h => `<li>${h.s}</li>`).join('') + '</ul>' : ''}`;
-  const text = `サンタ審査局で${n}人の子供を審査した🎅\n正しく裁いた子 ${st.correct}人／ミス ${st.wrong}回\n食べた賄賂のアメ ${st.candy}個\n称号「${t}」` + (hl[0] ? `\n・${hl[0].s}` : '') + `\n#サンタ審査局`;
+  const text = `サンタ審査局で${n}軒の家をまわった🎅\n正しく裁いた子 ${st.correct}人／ミス ${st.wrong}回\n食べた賄賂のアメ ${st.candy}個\n称号「${t}」` + (hl[0] ? `\n・${hl[0].s}` : '') + `\n#サンタ審査局`;
   $('shareBtn').href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(SHARE_URL)}`;
   $('res').classList.add('on');
   curKid = null;
@@ -658,7 +750,8 @@ $('retry').onclick = () => { $('res').classList.remove('on'); newGame(); st.day 
 
 drawCandy($('candyCv').getContext('2d'));
 drawTitle();
-loop();
+fitScene();
+requestAnimationFrame(loop);
 requestAnimationFrame(t => { lastT = t; tick(t); });
 </script>
 </body>
