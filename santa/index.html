@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>サンタ審査局｜その子に、プレゼントか石炭か</title>
+<title>サンタはつらいよ。</title>
 <meta name="description" content="あなたはサンタ。煙突から家に入り、寝ている子供の通知表と寝言を見て、プレゼントか石炭かを決める。アメの賄賂に注意。">
-<meta property="og:title" content="サンタ審査局 その子に、プレゼントか石炭か">
+<meta property="og:title" content="サンタはつらいよ。">
 <meta property="og:description" content="通知表・写真・手紙・セリフを見比べて、いい子だけにプレゼントを。飴の賄賂に注意。">
 <meta property="og:url" content="https://yamada-art.github.io/play/santa/">
 <meta name="twitter:card" content="summary">
@@ -106,7 +106,7 @@ td.att{background:#f7e3a8}
 #title{position:absolute;inset:0;z-index:30;background:#0b1530;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}
 #title.off{display:none}
 #tCv{width:min(100%,400px);aspect-ratio:160/120;border:3px solid #000}
-.logo{margin:14px 0 4px;font-size:40px;color:#fff;text-shadow:3px 3px 0 #b23a2c,5px 5px 0 #000;letter-spacing:.06em}
+.logo{margin:16px 0 8px;font-size:min(36px,9vw);white-space:nowrap;color:#fff;text-shadow:3px 3px 0 #b23a2c,5px 5px 0 #000;letter-spacing:.06em}
 .tsub{margin:0 0 6px;font-size:15px;color:#cfd8ff}
 
 /* 結果 */
@@ -169,14 +169,13 @@ td.att{background:#f7e3a8}
   <div class="panel" id="res">
     <div class="memo" id="resBox"></div>
     <a class="pbtn" id="shareBtn" target="_blank" rel="noopener">結果をXでポストする</a>
-    <button class="pbtn sub" id="retry">もう一度審査する</button>
+    <button class="pbtn sub" id="retry">もう一度配達する</button>
   </div>
 
   <div id="title">
     <canvas id="tCv" width="160" height="120"></canvas>
-    <div class="logo">サンタ審査局</div>
-    <p class="tsub">その子に、プレゼントか石炭か。</p>
-    <button class="pbtn" id="startBtn" style="max-width:300px">審査をはじめる</button>
+    <div class="logo">サンタはつらいよ。</div>
+    <button class="pbtn" id="startBtn" style="max-width:300px">配達をはじめる</button>
   </div>
 </div>
 <script>
@@ -716,11 +715,11 @@ function result(){
   const n = st.correct + st.wrong;
   const acc = n ? Math.round(st.correct / n * 100) : 0;
   const hl = st.hl.sort((a,b) => b.pri - a.pri).filter((h,i,a) => a.findIndex(x => x.s === h.s) === i).slice(0,3);
-  $('resBox').innerHTML = `<h2>サンタ審査局　勤務評価</h2>
+  $('resBox').innerHTML = `<h2>北極本部　勤務評価</h2>
     <p class="rank">あなたの称号</p><h3>「${t}」</h3><p class="rank">${why}</p>
     <div class="stats"><span>まわった家</span><span>${n}軒</span><span>正しく裁いた</span><span>${st.correct}人（${acc}%）</span><span>ミス</span><span>${st.wrong}回</span><span>食べた賄賂のアメ</span><span>${st.candy}個</span></div>
     ${hl.length ? '<ul class="hl">' + hl.map(h => `<li>${h.s}</li>`).join('') + '</ul>' : ''}`;
-  const text = `サンタ審査局で${n}軒の家をまわった🎅\n正しく裁いた子 ${st.correct}人／ミス ${st.wrong}回\n食べた賄賂のアメ ${st.candy}個\n称号「${t}」` + (hl[0] ? `\n・${hl[0].s}` : '') + `\n#サンタ審査局`;
+  const text = `「サンタはつらいよ。」で${n}軒の家をまわった🎅\n正しく裁いた子 ${st.correct}人／ミス ${st.wrong}回\n食べた賄賂のアメ ${st.candy}個\n称号「${t}」` + (hl[0] ? `\n・${hl[0].s}` : '') + `\n#サンタはつらいよ`;
   $('shareBtn').href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(SHARE_URL)}`;
   $('res').classList.add('on');
   curKid = null;
