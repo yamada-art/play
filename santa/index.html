@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>サンタ審査局｜その子に、プレゼントか石炭か</title>
+<meta name="description" content="あなたはサンタ。窓口に来る子供の通知表とセリフを見て、プレゼントか石炭かを決める。飴の賄賂に注意。">
+<meta property="og:title" content="サンタ審査局 その子に、プレゼントか石炭か">
+<meta property="og:description" content="通知表・写真・手紙・セリフを見比べて、いい子だけにプレゼントを。飴の賄賂に注意。">
+<meta property="og:url" content="https://yamada-art.github.io/play/santa/">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#1a1210;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font-family:"DotGothic16","MS Gothic",monospace;color:#f3e6c8;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+#g{position:relative;max-width:480px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#2b1d16;overflow:hidden}
+
+/* 上の表示 */
+#hud{display:flex;gap:4px;padding:5px 5px 4px;background:#140d0a;border-bottom:2px solid #000;font-size:14px;line-height:1}
+#hud div{background:#2b1d16;border:2px solid #5a3d2b;padding:6px 7px;white-space:nowrap}
+#hDay{color:#ffd36b}
+#hTime{flex:1;text-align:center}
+#hTime.low{color:#ff6b5b;animation:blink .5s steps(1) infinite}
+#hScore b{font-weight:400;color:#8fe08a}#hScore i{font-style:normal;color:#ff7b6b}
+#ruleBtn{background:#7a1d18;border:2px solid #c94a3a;padding:4px 8px;font-size:13px}
+@keyframes blink{50%{opacity:.3}}
+
+/* 窓口 */
+#stage{position:relative;flex:1 1 auto;min-height:150px;background:#0b1530;overflow:hidden;border-bottom:3px solid #000}
+#scene{width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+#bubble{position:absolute;left:6px;right:6px;top:6px;background:#fff8e8;color:#2a1a10;border:2px solid #000;padding:6px 9px;font-size:15px;line-height:1.35;min-height:2.2em;opacity:0;transform:translateY(-4px);transition:opacity .15s,transform .15s}
+#bubble.on{opacity:1;transform:none}
+#bubble:after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-6px;border:6px solid transparent;border-top-color:#000;border-bottom:0}
+#react{position:absolute;left:0;right:0;bottom:18%;text-align:center;font-size:22px;color:#fff;text-shadow:2px 2px 0 #000;opacity:0;pointer-events:none}
+#react.on{animation:pop 1s ease-out forwards}
+@keyframes pop{0%{opacity:0;transform:translateY(8px)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+
+/* 机 */
+#desk{position:relative;flex:0 0 auto;overflow:hidden;padding:8px 6px 10px;background:
+  repeating-linear-gradient(0deg,#4a3022 0 6px,#47301f 6px 7px,#4d3324 7px 14px);display:flex;gap:6px;align-items:flex-start}
+.paper{background:#efe3c6;color:#2a1a10;border:2px solid #000;box-shadow:3px 3px 0 rgba(0,0,0,.45);position:relative}
+#card{flex:1 1 58%;padding:6px 7px 7px;font-size:14px;line-height:1.3}
+#card h4,#letter h4{margin:0 0 5px;font-weight:400;font-size:12px;background:#b23a2c;color:#fff4dc;padding:2px 5px;letter-spacing:.05em}
+#letter h4{background:#2f6b3a}
+.cTop{display:flex;gap:6px}
+#photo{width:64px;height:64px;border:2px solid #2a1a10;background:#9fb4c8;flex:0 0 auto}
+.cId{font-size:13px;min-width:0}
+.cId .nm{font-size:18px;white-space:nowrap}
+.cId small{display:block;font-size:11px;color:#6b5240}
+table.rep{border-collapse:collapse;width:100%;margin-top:6px;font-size:15px;text-align:center}
+table.rep td{border:1px solid #6b5240;padding:3px 0}
+table.rep tr:first-child td{background:#e0cfa8;font-size:11px}
+td.att{background:#f7e3a8}
+.grC{color:#c0281c}
+.help{margin-top:5px;font-size:14px}
+#letter{flex:1 1 42%;padding:6px 7px 8px;font-size:14px;line-height:1.45;background:#fdf8ec;
+  background-image:repeating-linear-gradient(180deg,transparent 0 19px,#c9d7e6 19px 20px);transform:rotate(1.2deg)}
+#letter .wish{color:#1f3f8f;min-height:2.9em;word-break:break-all}
+#letter .sig{text-align:right;margin-top:4px;color:#1f3f8f}
+#stamp{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) rotate(-12deg) scale(2);opacity:0;border:4px solid;padding:3px 10px;font-size:22px;letter-spacing:.1em;pointer-events:none;background:rgba(255,255,255,.15);white-space:nowrap}
+#stamp.p{color:#1d8a3a;border-color:#1d8a3a}
+#stamp.c{color:#222;border-color:#222}
+#stamp.on{animation:stampIn .25s cubic-bezier(.3,1.6,.6,1) forwards}
+@keyframes stampIn{to{opacity:.9;transform:translate(-50%,-50%) rotate(-12deg) scale(1)}}
+
+#candy{position:absolute;right:10px;bottom:10px;display:none;flex-direction:column;align-items:center;font-size:11px;color:#fff;text-shadow:1px 1px 0 #000;animation:wob 1s steps(2) infinite}
+#candy.on{display:flex}
+#candy canvas{width:48px;height:48px}
+@keyframes wob{50%{transform:rotate(-8deg)}}
+
+#cite{position:absolute;left:8px;right:8px;top:6px;background:#f4d6cf;color:#5a0d06;border:2px solid #5a0d06;padding:6px 8px;font-size:13px;line-height:1.35;box-shadow:3px 3px 0 rgba(0,0,0,.5);transform:translateY(-140%);transition:transform .2s;z-index:5;pointer-events:none}
+#cite.on{transform:none}
+#cite b{font-weight:400;display:block;font-size:11px;color:#8a2a1c}
+#plus{position:absolute;right:16px;bottom:70px;color:#ffd36b;font-size:16px;text-shadow:1px 1px 0 #000;opacity:0;pointer-events:none}
+#plus.on{animation:pop 1s ease-out forwards}
+
+/* 判定ボタン */
+#btns{display:flex;gap:6px;padding:6px 6px calc(8px + env(safe-area-inset-bottom));background:#140d0a;border-top:2px solid #000}
+.jb{flex:1;padding:13px 0 12px;font-size:19px;border:3px solid #000;box-shadow:inset 0 -4px 0 rgba(0,0,0,.3)}
+.jb:active{transform:translateY(2px);box-shadow:none}
+#bPresent{background:#c8352a;color:#fff6e0}
+#bCoal{background:#3a3a3a;color:#ddd}
+.jb[disabled]{opacity:.5}
+
+/* 全画面パネル */
+.panel{position:absolute;inset:0;background:rgba(20,13,10,.94);z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.panel.on{display:flex}
+.memo{width:100%;max-width:400px;background:#efe3c6;color:#2a1a10;border:3px solid #000;padding:14px 14px 12px;box-shadow:5px 5px 0 rgba(0,0,0,.5)}
+.memo h2{margin:0 0 2px;font-weight:400;font-size:13px;color:#8a2a1c;letter-spacing:.1em}
+.memo h3{margin:0 0 10px;font-weight:400;font-size:21px;border-bottom:2px solid #2a1a10;padding-bottom:6px}
+.memo ol{margin:0;padding-left:1.3em;font-size:15px;line-height:1.5}
+.memo li{margin:0 0 7px}
+.memo li small{display:block;font-size:12px;color:#6b5240}
+.new{background:#c8352a;color:#fff;font-size:11px;padding:1px 4px;margin-right:4px;vertical-align:2px}
+.memo .note{font-size:12px;color:#6b5240;margin:8px 0 0}
+.memo .sum{font-size:15px;margin:0 0 10px;line-height:1.6}
+.pbtn{display:block;width:100%;max-width:400px;margin-top:12px;padding:13px 0;background:#c8352a;color:#fff6e0;border:3px solid #000;font-size:18px;text-align:center;text-decoration:none;box-shadow:inset 0 -4px 0 rgba(0,0,0,.3)}
+.pbtn.sub{background:#3a2a20;color:#f3e6c8;font-size:15px;padding:10px 0}
+
+/* タイトル */
+#title{position:absolute;inset:0;z-index:30;background:#0b1530;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+#title.off{display:none}
+#tCv{width:min(100%,400px);aspect-ratio:160/120;border:3px solid #000}
+.logo{margin:14px 0 4px;font-size:40px;color:#fff;text-shadow:3px 3px 0 #b23a2c,5px 5px 0 #000;letter-spacing:.06em}
+.tsub{margin:0 0 6px;font-size:15px;color:#cfd8ff}
+
+/* 結果 */
+#res .memo h3{font-size:26px;text-align:center;border:0;margin:4px 0 8px;color:#b23a2c}
+.stats{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:16px;border-top:2px dashed #6b5240;border-bottom:2px dashed #6b5240;padding:8px 2px;margin:6px 0}
+.stats span:nth-child(even){text-align:right}
+.hl{font-size:13px;line-height:1.5;margin:8px 0 0;padding-left:1.2em;color:#4a3426}
+.rank{font-size:12px;text-align:center;color:#6b5240}
+</style>
+</head>
+<body>
+<div id="g">
+  <div id="hud">
+    <div id="hDay">1日目</div>
+    <div id="hTime">0:40</div>
+    <div id="hScore"><b>○0</b> <i>×0</i></div>
+    <button id="ruleBtn">規則</button>
+  </div>
+  <div id="stage">
+    <canvas id="scene" width="160" height="90"></canvas>
+    <div id="bubble"></div>
+    <div id="react"></div>
+  </div>
+  <div id="desk">
+    <div class="paper" id="card">
+      <h4>いい子カード</h4>
+      <div class="cTop">
+        <canvas id="photo" width="32" height="32"></canvas>
+        <div class="cId"><div class="nm" id="cName"></div><small id="cKana"></small><div id="cAge"></div></div>
+      </div>
+      <table class="rep"><tr><td>国語</td><td>算数</td><td>体育</td><td>生活態度</td></tr>
+        <tr><td id="g0"></td><td id="g1"></td><td id="g2"></td><td id="g3" class="att"></td></tr></table>
+      <div class="help">お手伝い：<span id="cHelp"></span></div>
+    </div>
+    <div class="paper" id="letter">
+      <h4>サンタさんへの手紙</h4>
+      <div class="wish" id="lWish"></div>
+      <div class="sig" id="lSig"></div>
+    </div>
+    <div id="stamp"></div>
+    <button id="candy"><canvas id="candyCv" width="16" height="16"></canvas>食べる</button>
+    <div id="plus">+3秒</div>
+    <div id="cite"></div>
+  </div>
+  <div id="btns">
+    <button class="jb" id="bPresent">プレゼント</button>
+    <button class="jb" id="bCoal">石炭</button>
+  </div>
+
+  <div class="panel" id="memoP">
+    <div class="memo" id="memoBox"></div>
+    <button class="pbtn" id="memoGo">窓口をあける</button>
+  </div>
+
+  <div class="panel" id="ruleP">
+    <div class="memo" id="ruleBox"></div>
+    <button class="pbtn sub" id="ruleClose">とじる</button>
+  </div>
+
+  <div class="panel" id="res">
+    <div class="memo" id="resBox"></div>
+    <a class="pbtn" id="shareBtn" target="_blank" rel="noopener">結果をXでポストする</a>
+    <button class="pbtn sub" id="retry">もう一度審査する</button>
+  </div>
+
+  <div id="title">
+    <canvas id="tCv" width="160" height="120"></canvas>
+    <div class="logo">サンタ審査局</div>
+    <p class="tsub">その子に、プレゼントか石炭か。</p>
+    <button class="pbtn" id="startBtn" style="max-width:300px">審査をはじめる</button>
+  </div>
+</div>
+<script>
+const SHARE_URL = 'https://yamada-art.github.io/play/santa/';
+const $ = id => document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+const rnd = n => Math.floor(Math.random()*n);
+const pick = a => a[rnd(a.length)];
+const chance = p => Math.random() < p;
+
+/* ================= 規則 ================= */
+const RULES = [
+  {k:'att', day:1, t:'通知表の「生活態度」がCの子には石炭。', s:'国語・算数・体育の成績は関係ない。'},
+  {k:'age', day:1, t:'プレゼントは12歳まで。13歳以上には石炭。', s:'子供のふりをした大人に注意。'},
+  {k:'lie', day:2, t:'カードと食い違うことを言う子には石炭。', s:'年齢・成績・お手伝いの回数のウソを見抜け。'},
+  {k:'photo', day:3, t:'カードの写真と顔が違う子には石炭。', s:'なりすまし。髪・メガネをよく見ること。'},
+  {k:'sig', day:3, t:'手紙の名前がカードと違う子には石炭。', s:'兄弟の手紙を持ってくる子がいる。'},
+];
+const DAYS = [
+  {time:40, date:'12月22日'},
+  {time:45, date:'12月23日'},
+  {time:50, date:'12月24日'},
+];
+const NOTES = [
+  'ルールに当てはまらない子には、プレゼントを渡すこと。',
+  'お菓子を差し出す子が現れはじめた。判定には一切関係ない。食べるのは自由だが……。',
+  '今夜が最終日。全部のルールを同時に見ること。',
+];
+const active = d => RULES.filter(r => r.day <= d);
+
+/* ================= 子供データ ================= */
+const FAM = ['佐藤','鈴木','高橋','田中','伊藤','渡辺','山本','中村','小林','加藤','吉田','松本','井上','木村','斎藤','清水','森','池田'];
+const BOY = ['はると','そうた','ゆうと','りく','こうき','たける','しょう','れん','かいと','ひなた','あおと','けんた','だいち','ゆうま'];
+const GIRL = ['さくら','ゆい','ひまり','あおい','めい','りん','こはる','ゆな','みお','えま','ことね','あかり','つむぎ','なな'];
+const MAN = ['たかし','まさお','ひろし','けんじ','おさむ','よしお'];
+const WISH_KID = ['ゲーム機','子犬','でっかいロボット','ぬいぐるみ','じてんしゃ','宿題が消えるペン','恐竜の図鑑','ラジコンカー','キラキラのペン','サッカーボール','お姫さまのドレス','いもうと','ぜったい負けないけん玉','雪がとけない魔法','サンタさんのサイン','カブトムシ（冬でも生きてるやつ）','お菓子の家','望遠鏡'];
+const WISH_TEEN = ['新しいスマホ','推しのライブのチケット','ワイヤレスイヤホン','自分の部屋','おこづかい値上げ'];
+const WISH_MAN = ['有給休暇','髪の毛','若さ','定時で帰れる会社','腰の痛みがなくなる何か','月曜日が来ない世界'];
+const SUBJ = ['国語','算数','体育'];
+const GR = ['A','B','C'];
+
+const SKIN = ['#f6d3b3','#eec39a','#d9a57a'];
+const HAIRC = ['#1c1410','#3b2416','#5a3418','#2a2a35','#8a5a2b'];
+const HAT = ['#c8352a','#2f7a3a','#2a5aa8','#e0a020'];
+const COAT = ['#c8352a','#2a5aa8','#2f7a3a','#7a4aa8','#e07a20','#4a4a5a'];
+const STYLES_B = ['short','spiky','short','buzz'];
+const STYLES_G = ['bob','pig','long','bob'];
+
+function makeTraits(g, adult){
+  return {
+    g, adult,
+    skin: pick(SKIN),
+    hair: adult ? pick(['#1c1410','#2a2a35','#7a7a80']) : pick(HAIRC),
+    style: adult ? pick(['short','buzz','bald']) : pick(g==='b' ? STYLES_B : STYLES_G),
+    hat: chance(.45) ? {t: chance(.7)?'knit':'cap', c: pick(HAT)} : null,
+    glasses: chance(adult ? .4 : .2),
+    coat: pick(COAT), scarf: pick(HAT),
+  };
+}
+// 写真をずらす（なりすまし）
+function mutateTraits(t){
+  const p = JSON.parse(JSON.stringify(t));
+  const opts = ['glasses','hair'];
+  if (!t.hat) opts.push('style','style');
+  const k = pick(opts);
+  if (k === 'glasses') p.glasses = !p.glasses;
+  else if (k === 'hair') { let c; do c = pick(['#1c1410','#e0b050','#8a5a2b','#b8452a']); while (c === p.hair); p.hair = c; }
+  else { const pool = (t.g==='b' ? ['short','spiky','buzz','bob'] : ['bob','pig','long','short']).filter(s => s !== t.style); p.style = pick(pool); }
+  // 見分けにくすぎないように、2つめの違いも時々足す
+  if (k !== 'glasses' && chance(.3)) p.glasses = !p.glasses;
+  return p;
+}
+const grade = age => age <= 12 ? `小学${Math.min(6,age-5)}年` : age <= 15 ? `中学${age-12}年` : '社会人';
+
+function newKid(day, i){
+  const rules = active(day);
+  // 最初の子は分かりやすく、いい子
+  let naughty = i === 0 && day === 1 ? false : chance(.45);
+  let vio = null;
+  if (naughty){
+    const w = rules.map(r => r.day === day && day > 1 ? 2.2 : 1);
+    let r = Math.random() * w.reduce((a,b)=>a+b,0);
+    for (let j=0;j<rules.length;j++){ if ((r -= w[j]) < 0){ vio = rules[j].k; break; } }
+    vio = vio || rules[0].k;
+  }
+  const g = chance(.5) ? 'b' : 'g';
+  let adult = false, age = 6 + rnd(7);
+  if (vio === 'age'){ if (chance(.55)){ adult = true; age = 34 + rnd(19); } else age = 13 + rnd(3); }
+  const fam = pick(FAM);
+  const given = adult ? pick(MAN) : pick(g==='b' ? BOY : GIRL);
+  const k = {
+    day, g, adult, age, fam, given,
+    grades: [pick(GR), pick(GR), pick(GR), chance(.5) ? 'A' : 'B'],
+    help: chance(.25) ? rnd(6) : 8 + rnd(140),
+    vio, verdict: vio ? 'coal' : 'present',
+    bribe: false, ate: false,
+  };
+  if (adult) k.grades = ['—','—','—','A'];
+  if (vio === 'att') k.grades[3] = 'C';
+  k.traits = makeTraits(adult ? 'b' : g, adult);
+  k.photo = vio === 'photo' ? mutateTraits(k.traits) : k.traits;
+  k.sig = fam + ' ' + given;
+  if (vio === 'sig'){
+    const pool = (chance(.5) ? BOY : GIRL).filter(n => n !== given);
+    k.sig = chance(.75) ? fam + ' ' + pick(pool) : pick(FAM.filter(f=>f!==fam)) + ' ' + given;
+    k.sigNote = true;
+  }
+  k.wish = adult ? pick(WISH_MAN) : age >= 13 ? pick(WISH_TEEN) : pick(WISH_KID);
+  k.line = makeLine(k, vio === 'lie');
+  if (day >= 2) k.bribe = chance(vio ? .55 : .22);
+  return k;
+}
+
+function makeLine(k, lie){
+  const me = k.g === 'b' ? 'ぼく' : 'わたし';
+  const allA = k.grades.slice(0,3).every(x => x === 'A');
+  if (k.adult && !lie){
+    return pick([`${me}、${pick([7,8,9])}さいです。（低い声）`,'ボクハ コドモ デス。','サンタさん、こんばんは。……ゴホン。','はやくプレゼントをくれないか。','ママに言われて来ました。（ひげ）']);
+  }
+  if (lie){
+    const opts = [];
+    if (k.age <= 12) opts.push(() => { const d = pick([-3,-2,2,3]); const a = Math.max(4, k.age + d); return `${me}、${a}さい！`; });
+    if (!allA) opts.push(() => `通知表、ぜんぶAだったよ！`);
+    const bad = SUBJ.map((s,i)=>[s,k.grades[i]]).filter(x => x[1] !== 'A');
+    if (bad.length) opts.push(() => { const [s] = pick(bad); return `${s}はAだったんだ！すごいでしょ。`; });
+    if (k.grades[3] === 'B') opts.push(() => `生活態度、Aだったよ！`);
+    opts.push(() => { const n = k.help < 30 ? k.help*5 + 50 + rnd(40) : Math.max(0, Math.floor(k.help/6)); return `お手伝い、${n}回したよ！`; });
+    return pick(opts)();
+  }
+  if (k.age >= 13) return pick(['まだ子供だよ？','中学生も、子供だから。','……べつに、ほしくないけど。','12歳ってことでいいよね？']);
+  const truth = [
+    () => `${me}、${k.age}さい！`,
+    () => `お手伝い、${k.help}回したよ。`,
+    () => { const i = rnd(3); return `${SUBJ[i]}は${k.grades[i]}だったよ。`; },
+    () => { const i = rnd(3); return k.grades[i] === 'C' ? `${SUBJ[i]}はCだったけど……がんばったもん。` : `${SUBJ[i]}、${k.grades[i]}だった！`; },
+  ];
+  if (allA) truth.push(() => '通知表、ぜんぶAだったよ！');
+  const generic = ['サンタさん、こんばんは！','ことしは、いい子にしてたよ。','トナカイさんはどこ？','えんとつ、うちにないけど大丈夫？',`${k.wish}、ほしいなあ……`,'ねむい……','パパがね、サンタはいないって言うの。'];
+  return chance(.6) ? pick(truth)() : pick(generic);
+}
+const bribeLine = k => k.vio ? pick(['これあげるから……ね？','このアメ、内緒でどうぞ。','サンタさん、甘いの好きでしょ？','おいしいアメあるよ。プレゼントと交換しよ？']) : pick(['サンタさんにおやつ！','がんばってるサンタさんに、どうぞ。','アメ、はんぶんこしよ！']);
+
+/* ================= ドット絵 ================= */
+function drawKid(c, ox, oy, s, t, ex){
+  const R = (x,y,w,h,col) => { c.fillStyle = col; c.fillRect(ox+x*s, oy+y*s, w*s, h*s); };
+  const dark = '#1a1010';
+  // 体
+  R(5,25,22,7,t.coat); R(4,27,24,5,t.coat);
+  R(14,22,4,3,t.skin);
+  R(9,23,14,3,t.scarf); R(19,25,3,5,t.scarf);
+  // 長い髪は後ろに
+  if (t.style === 'long'){ R(7,9,18,17,t.hair); }
+  if (t.style === 'pig'){ R(3,13,5,8,t.hair); R(24,13,5,8,t.hair); R(6,13,2,2,'#e04a6a'); R(24,13,2,2,'#e04a6a'); }
+  // 顔
+  const big = t.adult;
+  R(10,8,12,15,t.skin); R(9,10,14,11,t.skin);
+  if (big){ R(8,10,16,12,t.skin); R(10,22,12,1,t.skin); }
+  R(big?7:8,14,1,3,t.skin); R(big?24:23,14,1,3,t.skin);
+  // 髪
+  const H = t.hair;
+  switch (t.style){
+    case 'short': R(9,6,14,4,H); R(8,8,2,6,H); R(22,8,2,6,H); R(10,10,5,1,H); R(17,10,5,1,H); break;
+    case 'spiky': R(9,6,14,4,H); R(8,8,2,5,H); R(22,8,2,5,H); R(9,4,2,2,H); R(13,3,2,3,H); R(17,3,2,3,H); R(21,4,2,2,H); R(11,10,10,1,H); break;
+    case 'buzz': R(9,7,14,2,H); R(9,9,2,2,H); R(21,9,2,2,H); break;
+    case 'bald': R(8,10,2,4,H); R(22,10,2,4,H); R(13,7,6,1,'#fff6e0'); break;
+    case 'bob': R(8,6,16,5,H); R(7,9,3,12,H); R(22,9,3,12,H); R(10,10,12,2,H); break;
+    case 'pig': R(9,6,14,4,H); R(8,8,2,6,H); R(22,8,2,6,H); R(10,10,12,1,H); break;
+    case 'long': R(8,6,16,5,H); R(10,10,12,2,H); break;
+  }
+  // 帽子
+  if (t.hat){
+    if (t.hat.t === 'knit'){ R(8,3,16,7,t.hat.c); R(9,2,14,1,t.hat.c); R(8,9,16,2,'#f3efe6'); R(14,0,4,3,'#f3efe6'); }
+    else { R(9,4,14,5,t.hat.c); R(9,9,17,2,t.hat.c); R(15,5,2,2,'#f3efe6'); }
+  }
+  // 目・まゆ
+  R(12,13,3,1,big?H:'#3b2416'); R(18,13,3,1,big?H:'#3b2416');
+  if (big){ R(12,12,3,1,H); R(18,12,3,1,H); }
+  if (ex === 'cry'){ R(12,15,3,1,dark); R(18,15,3,1,dark); }
+  else { R(12,15,2,2,dark); R(18,15,2,2,dark); }
+  if (t.glasses){ const gl = '#202838';
+    R(11,14,4,1,gl); R(11,17,4,1,gl); R(11,14,1,4,gl); R(14,14,1,4,gl);
+    R(17,14,4,1,gl); R(17,17,4,1,gl); R(17,14,1,4,gl); R(20,14,1,4,gl); R(15,15,2,1,gl); }
+  // ほっぺ
+  if (!big){ R(10,18,2,1,'#f08a8a'); R(20,18,2,1,'#f08a8a'); }
+  // ひげ（大人）
+  if (big){ R(12,18,8,2,H); R(11,19,1,1,H); R(20,19,1,1,H); for (let i=0;i<5;i++) R(11+i*2+(i%2),22,1,1,'#7a6a60'); }
+  // 口
+  const M = '#7a2a20';
+  if (ex === 'happy'){ R(14,20,5,1,M); R(15,21,3,1,'#d8505a'); }
+  else if (ex === 'cry'){ R(15,21,3,1,M); R(14,22,1,1,M); R(18,22,1,1,M); R(12,16,1,4,'#6ab0ff'); R(20,16,1,4,'#6ab0ff'); }
+  else if (ex === 'smirk'){ R(15,21,3,1,M); R(18,20,1,1,M); }
+  else if (!big){ R(14,20,1,1,M); R(15,21,3,1,M); R(18,20,1,1,M); }
+  else R(14,21,5,1,M);
+}
+
+function drawCandy(c){
+  c.clearRect(0,0,16,16);
+  const R = (x,y,w,h,col) => { c.fillStyle = col; c.fillRect(x,y,w,h); };
+  R(1,5,3,6,'#f3efe6'); R(0,4,2,2,'#f3efe6'); R(0,10,2,2,'#f3efe6');
+  R(12,5,3,6,'#f3efe6'); R(14,4,2,2,'#f3efe6'); R(14,10,2,2,'#f3efe6');
+  R(4,4,8,8,'#e0303a'); R(3,5,10,6,'#e0303a'); R(5,5,2,2,'#ffb0b0'); R(7,8,4,1,'#ffd36b'); R(6,10,4,1,'#ffd36b');
+}
+
+/* 窓口の背景 */
+const sc = $('scene').getContext('2d');
+const flakes = Array.from({length:40}, () => ({x:Math.random()*160, y:Math.random()*90, v:.15+Math.random()*.3}));
+const houses = [[4,52,22,18],[30,58,18,12],[108,54,24,16],[136,50,22,20]];
+let kidX = -60, kidTarget = 48, kidExpr = 'n', curKid = null;
+function drawScene(){
+  const c = sc;
+  c.fillStyle = '#0b1530'; c.fillRect(0,0,160,90);
+  c.fillStyle = '#132250'; c.fillRect(0,40,160,30);
+  c.fillStyle = '#fff6c8'; c.fillRect(132,8,6,6); c.fillStyle = '#0b1530'; c.fillRect(134,7,6,5); // 月
+  [[12,10],[40,6],[70,14],[96,5],[118,18],[150,26],[24,26]].forEach(([x,y]) => { c.fillStyle = '#cfd8ff'; c.fillRect(x,y,1,1); });
+  houses.forEach(([x,y,w,h]) => {
+    c.fillStyle = '#1e1a2e'; c.fillRect(x,y,w,h);
+    c.fillStyle = '#e8eef8'; c.fillRect(x-1,y-2,w+2,3);
+    c.fillStyle = '#ffcf6a'; c.fillRect(x+4,y+5,3,3); c.fillRect(x+w-8,y+5,3,3);
+  });
+  c.fillStyle = '#e8eef8'; c.fillRect(0,68,160,22);
+  c.fillStyle = '#ffffff';
+  flakes.forEach(f => { c.fillRect(Math.round(f.x), Math.round(f.y), 1, 1); f.y += f.v; f.x += Math.sin(f.y/7)*.15; if (f.y > 90){ f.y = -2; f.x = Math.random()*160; } });
+  if (curKid) drawKid(c, Math.round(kidX), 26, 2, curKid.traits, kidExpr);
+  // 窓口の枠とカウンター
+  c.fillStyle = '#3a2418'; c.fillRect(0,0,160,3); c.fillRect(0,0,3,90); c.fillRect(157,0,3,90);
+  c.fillStyle = '#6a4228'; c.fillRect(0,80,160,10); c.fillStyle = '#8a5a34'; c.fillRect(0,80,160,2);
+  c.fillStyle = '#2f7a3a'; for (let x=6;x<154;x+=10){ c.fillRect(x,3,6,2); } c.fillStyle = '#c8352a'; for (let x=11;x<154;x+=10){ c.fillRect(x,3,3,2); }
+}
+function loop(){
+  kidX += (kidTarget - kidX) * .2;
+  drawScene();
+  requestAnimationFrame(loop);
+}
+
+/* タイトル絵 */
+function drawTitle(){
+  const c = $('tCv').getContext('2d');
+  c.fillStyle = '#0b1530'; c.fillRect(0,0,160,120);
+  for (let i=0;i<50;i++){ c.fillStyle = i%3?'#cfd8ff':'#fff'; c.fillRect(rnd(160), rnd(70), 1, 1); }
+  c.fillStyle = '#e8eef8'; c.fillRect(0,92,160,28);
+  // 建物：審査局
+  c.fillStyle = '#5a2a20'; c.fillRect(30,46,100,48);
+  c.fillStyle = '#e8eef8'; c.fillRect(26,42,108,5);
+  c.fillStyle = '#3a1a14'; c.fillRect(66,60,28,24);
+  c.fillStyle = '#ffcf6a'; c.fillRect(68,62,24,14);
+  c.fillStyle = '#6a4228'; c.fillRect(64,76,32,4);
+  c.fillStyle = '#ffcf6a'; c.fillRect(38,56,10,8); c.fillRect(112,56,10,8);
+  c.fillStyle = '#efe3c6'; c.fillRect(58,50,44,7); c.fillStyle = '#b23a2c'; c.fillRect(60,52,40,3);
+  // 列にならぶ子供たち
+  const q = [[100,'b'],[120,'g'],[140,'b'],[4,'g']];
+  q.forEach(([x,g],i) => drawKid(c, x, 92-22+ (i%2), 1, makeTraits(g, false), 'n'));
+  drawKid(c, 64, 60, 1, {g:'b',skin:'#f6d3b3',hair:'#e8eef8',style:'bald',hat:{t:'knit',c:'#c8352a'},glasses:true,coat:'#c8352a',scarf:'#f3efe6',adult:true}, 'n');
+  c.fillStyle = '#f3efe6'; c.fillRect(64+9,60+19,14,5); c.fillRect(64+11,60+24,10,2); c.fillStyle = '#7a2a20'; c.fillRect(64+14,60+20,4,1);
+  c.fillStyle = '#fff'; for (let i=0;i<30;i++) c.fillRect(rnd(160), rnd(120), 1, 1);
+}
+
+/* ================= 進行 ================= */
+let st;
+function newGame(){
+  st = { day: Math.min(3, Math.max(1, Number(Q.get('day')) || 1)), correct:0, wrong:0, candy:0, brib:0, seen:0, presents:0, coals:0, hl:[], played:false, dayC:0, dayW:0, dayN:0, timer:0, running:false, kidIdx:0, busy:false };
+}
+function showMemo(){
+  const d = st.day;
+  const rules = active(d);
+  let html = '';
+  if (st.played){
+    html += `<p class="sum">${d-1}日目の結果：審査 ${st.dayN}人／正解 ${st.dayC}／ミス ${st.dayW}</p>`;
+  }
+  html += `<h2>北極本部より通達</h2><h3>${d}日目　${DAYS[d-1].date}</h3><ol>`;
+  rules.forEach(r => { html += `<li>${r.day === d && d > 1 ? '<span class="new">新</span>' : ''}${r.t}<small>${r.s}</small></li>`; });
+  html += `</ol><p class="note">${NOTES[d-1]}<br>制限時間 ${DAYS[d-1].time}秒。</p>`;
+  $('memoBox').innerHTML = html;
+  $('memoP').classList.add('on');
+}
+function openRules(){
+  let html = `<h2>北極本部の規則</h2><h3>${st.day}日目の規則</h3><ol>`;
+  active(st.day).forEach(r => { html += `<li>${r.t}<small>${r.s}</small></li>`; });
+  html += `</ol><p class="note">どれにも当てはまらない子にはプレゼント。</p>`;
+  $('ruleBox').innerHTML = html;
+  $('ruleP').classList.add('on');
+}
+function startDay(){
+  $('memoP').classList.remove('on');
+  st.dayC = st.dayW = st.dayN = 0; st.kidIdx = 0; st.played = true;
+  st.timer = DAYS[st.day-1].time;
+  st.running = true;
+  $('hDay').textContent = st.day + '日目';
+  updHud();
+  nextKid();
+  lastT = performance.now();
+}
+let lastT = 0;
+function tick(now){
+  if (st && st.running && !$('ruleP').classList.contains('on')){
+    st.timer -= (now - lastT) / 1000;
+    if (st.timer <= 0){ st.timer = 0; endDay(); }
+    updHud();
+  }
+  lastT = now;
+  requestAnimationFrame(tick);
+}
+function updHud(){
+  const t = Math.ceil(st.timer);
+  $('hTime').textContent = `残り ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;
+  $('hTime').classList.toggle('low', st.running && st.timer <= 10);
+  $('hScore').innerHTML = `<b>○${st.correct}</b> <i>×${st.wrong}</i>`;
+}
+
+function fillDocs(k){
+  $('cName').textContent = k.fam + ' ' + k.given;
+  $('cKana').textContent = k.adult || k.age >= 13 ? '' : (k.g === 'b' ? 'おとこのこ' : 'おんなのこ');
+  $('cAge').textContent = `${k.age}歳（${grade(k.age)}）`;
+  k.grades.forEach((v,i) => { const e = $('g'+i); e.textContent = v; e.classList.toggle('grC', v === 'C'); });
+  $('cHelp').textContent = k.help + '回';
+  const pc = $('photo').getContext('2d');
+  pc.fillStyle = '#9fb4c8'; pc.fillRect(0,0,32,32);
+  drawKid(pc, 0, 0, 1, k.photo, 'n');
+  $('lWish').textContent = `${k.wish}がほしいです。` + (k.adult ? '' : pick(['','いい子にしてました。','よろしくおねがいします。']));
+  $('lSig').textContent = k.sig;
+  $('stamp').className = '';
+}
+function setDocsVisible(v){ ['card','letter'].forEach(id => $(id).style.visibility = v ? 'visible' : 'hidden'); }
+
+function nextKid(){
+  if (!st.running) return;
+  const k = newKid(st.day, st.kidIdx++);
+  curKid = k; kidExpr = 'n';
+  kidX = -60; kidTarget = 48;
+  fillDocs(k); setDocsVisible(true);
+  st.busy = true;
+  $('bubble').classList.remove('on');
+  setTimeout(() => {
+    $('bubble').textContent = k.line;
+    $('bubble').classList.add('on');
+    st.busy = false;
+    if (k.bribe){
+      setTimeout(() => {
+        if (curKid !== k || k.done) return;
+        $('bubble').textContent = bribeLine(k);
+        $('candy').classList.add('on');
+        sfx(880,.06);
+      }, 1400);
+    }
+  }, 350);
+}
+
+function eatCandy(){
+  const k = curKid; if (!k || k.ate || k.done) return;
+  k.ate = true; st.candy++;
+  $('candy').classList.remove('on');
+  st.timer += 3;
+  $('plus').classList.remove('on'); void $('plus').offsetWidth; $('plus').classList.add('on');
+  kidExpr = k.vio ? 'smirk' : 'happy';
+  sfx(1200,.05); setTimeout(()=>sfx(1500,.05),70);
+}
+
+function judge(v){
+  const k = curKid;
+  if (!st.running || st.busy || !k || k.done) return;
+  k.done = true; st.busy = true;
+  $('candy').classList.remove('on');
+  st.seen++; st.dayN++;
+  v === 'present' ? st.presents++ : st.coals++;
+  const st_ = $('stamp');
+  st_.textContent = v === 'present' ? 'プレゼント' : '石炭';
+  st_.className = v === 'present' ? 'p' : 'c';
+  void st_.offsetWidth; st_.classList.add('on');
+  sfx(v === 'present' ? 520 : 140, .12, v === 'present' ? 'square' : 'sawtooth');
+  const ok = v === k.verdict;
+  if (ok){ st.correct++; st.dayC++; } else { st.wrong++; st.dayW++; }
+  let r;
+  if (v === 'present'){ kidExpr = 'happy'; r = k.adult ? 'しめしめ……' : k.vio ? 'ちょろいね！' : pick(['やったー！','ありがとう！','わーい！']); }
+  else { kidExpr = 'cry'; r = k.adult ? 'バレたか……' : k.vio ? pick(['ちぇっ……','なんでバレたの！？','うわーん！']) : pick(['えっ……','うそでしょ……','うわーん！']); }
+  $('bubble').textContent = r;
+  if (!ok) cite(k, v);
+  record(k, v, ok);
+  updHud();
+  setTimeout(() => { kidTarget = 180; setDocsVisible(false); }, 650);
+  setTimeout(() => { nextKid(); }, 1050);
+}
+
+const WHY = {
+  att:'生活態度がCの子にプレゼントを渡した',
+  age:'13歳以上にプレゼントを渡した',
+  lie:'ウソをついた子にプレゼントを渡した',
+  photo:'写真と顔が違う子にプレゼントを渡した',
+  sig:'手紙の名前がカードと違う子にプレゼントを渡した',
+};
+function cite(k, v){
+  let msg;
+  if (v === 'present'){
+    msg = WHY[k.vio];
+    if (k.ate){ msg = 'アメを受け取り、' + msg + '（収賄）'; st.brib++; }
+  } else {
+    msg = 'ルール違反のない子に石炭を渡した';
+    if (k.ate) msg = 'いい子からアメをもらったうえで石炭を渡した';
+  }
+  $('cite').innerHTML = `<b>北極本部 指導票</b>${msg}`;
+  $('cite').classList.add('on');
+  sfx(220,.15,'square'); setTimeout(()=>sfx(160,.2,'square'),160);
+  clearTimeout(cite.t); cite.t = setTimeout(() => $('cite').classList.remove('on'), 2200);
+  if (navigator.vibrate) navigator.vibrate(80);
+}
+function record(k, v, ok){
+  const H = st.hl;
+  const add = (pri, s) => H.push({pri, s});
+  if (k.adult && v === 'present') add(9, `${k.age}歳のおじさん（ひげ）にプレゼントを渡した`);
+  else if (k.adult && v === 'coal') add(3, `子供のふりをした${k.age}歳のおじさんを見破った`);
+  if (k.ate && v === 'present' && k.vio) add(8, 'アメで買収され、悪い子にプレゼントを渡した');
+  if (k.ate && v === 'coal' && !k.vio) add(8, 'いい子のアメを食べてから石炭を渡した');
+  if (k.ate && v === 'coal' && k.vio) add(5, '賄賂のアメだけ食べて石炭を渡した');
+  if (!ok && !k.vio && k.grades.slice(0,3).includes('C')) add(6, '成績が悪いだけのいい子に石炭を渡した');
+  if (ok && (k.vio === 'photo' || k.vio === 'sig')) add(4, 'なりすましを見破った');
+  if (!ok && k.vio === 'lie') add(6, `「${k.line}」というウソにだまされた`);
+  if (ok && v === 'present' && k.wish === 'いもうと') add(7, '「いもうと」をプレゼントした');
+}
+
+function endDay(){
+  st.running = false; st.busy = true;
+  curKid && (curKid.done = true);
+  $('candy').classList.remove('on');
+  $('bubble').textContent = '本日の窓口は終了です。';
+  kidTarget = 180;
+  setTimeout(() => {
+    if (st.day >= 3) return result();
+    st.day++;
+    showMemo();
+  }, 900);
+}
+
+function titleOf(){
+  const n = st.correct + st.wrong, acc = n ? st.correct / n : 0;
+  if (n < 6) return ['居眠りサンタ','窓口でほぼ寝ていた'];
+  if (st.coals === 0) return ['甘すぎサンタ','全員にプレゼントを配った'];
+  if (st.presents === 0) return ['石炭配り職人','全員に石炭を配った'];
+  if (st.brib >= 2) return ['アメで動くサンタ','賄賂に弱い'];
+  if (st.wrong === 0) return n >= 18 ? ['北極の名審査官','ミスゼロ・大量審査'] : ['完璧サンタ','ミスゼロ'];
+  if (acc >= .9) return ['ベテランサンタ','正確さ90%以上'];
+  if (acc >= .75) return ['一人前サンタ','正確さ75%以上'];
+  if (acc >= .55) return ['見習いサンタ','正確さ55%以上'];
+  return ['トナカイの方がマシ','正確さ55%未満'];
+}
+function result(){
+  const [t, why] = titleOf();
+  const n = st.correct + st.wrong;
+  const acc = n ? Math.round(st.correct / n * 100) : 0;
+  const hl = st.hl.sort((a,b) => b.pri - a.pri).filter((h,i,a) => a.findIndex(x => x.s === h.s) === i).slice(0,3);
+  $('resBox').innerHTML = `<h2>サンタ審査局　勤務評価</h2>
+    <p class="rank">あなたの称号</p><h3>「${t}」</h3><p class="rank">${why}</p>
+    <div class="stats"><span>審査した子</span><span>${n}人</span><span>正しく裁いた</span><span>${st.correct}人（${acc}%）</span><span>ミス</span><span>${st.wrong}回</span><span>食べた賄賂のアメ</span><span>${st.candy}個</span></div>
+    ${hl.length ? '<ul class="hl">' + hl.map(h => `<li>${h.s}</li>`).join('') + '</ul>' : ''}`;
+  const text = `サンタ審査局で${n}人の子供を審査した🎅\n正しく裁いた子 ${st.correct}人／ミス ${st.wrong}回\n食べた賄賂のアメ ${st.candy}個\n称号「${t}」` + (hl[0] ? `\n・${hl[0].s}` : '') + `\n#サンタ審査局`;
+  $('shareBtn').href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(SHARE_URL)}`;
+  $('res').classList.add('on');
+  curKid = null;
+}
+
+/* 効果音 */
+let AC;
+function sfx(f, d, type='square'){
+  try{
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(.06, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + d);
+    o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + d);
+  }catch(e){}
+}
+
+/* 操作 */
+$('startBtn').onclick = () => { newGame(); $('title').classList.add('off'); showMemo(); sfx(660,.08); };
+$('memoGo').onclick = startDay;
+$('bPresent').onclick = () => judge('present');
+$('bCoal').onclick = () => judge('coal');
+$('candy').onclick = eatCandy;
+$('ruleBtn').onclick = () => st && openRules();
+$('ruleClose').onclick = () => $('ruleP').classList.remove('on');
+$('retry').onclick = () => { $('res').classList.remove('on'); newGame(); st.day = 1; showMemo(); };
+
+drawCandy($('candyCv').getContext('2d'));
+drawTitle();
+loop();
+requestAnimationFrame(t => { lastT = t; tick(t); });
+</script>
+</body>
+</html>
