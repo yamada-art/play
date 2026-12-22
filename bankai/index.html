@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>叫べ、卍解。 声で卍解が決まるゲーム</title>
+<meta name="description" content="スマホに向かって「卍解」と叫ぶと、声の高さ・大きさ・濁り・長さから、あなただけの卍解が生まれる。">
+<meta property="og:title" content="叫べ、卍解。">
+<meta property="og:description" content="スマホに向かって「卍解」と叫べ。声の質で、名前も能力も代償も変わる。">
+<meta property="og:url" content="https://yamada-art.github.io/play/bankai/">
+<meta property="og:image" content="https://yamada-art.github.io/play/bankai/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&family=Dela+Gothic+One&family=Shippori+Antique+B1&display=swap" rel="stylesheet">
+<style>
+  html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%;margin:0;height:100%;background:#fff;color:#000;
+    font-family:"Shippori Antique B1","Hiragino Sans","Noto Sans JP",sans-serif;-webkit-tap-highlight-color:transparent}
+  *{box-sizing:border-box}
+  body{overflow-x:hidden}
+  button,a{touch-action:manipulation}
+  #bg{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+  .scr{display:none;position:relative;z-index:1;min-height:100vh;min-height:100dvh;max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 20px) 18px calc(env(safe-area-inset-bottom) + 22px);flex-direction:column}
+  .scr.on{display:flex}
+  .logo{flex:1;display:flex;justify-content:center;align-items:center;min-height:330px}
+  .logo div{writing-mode:vertical-rl;font-family:"Yuji Syuku",serif;line-height:1;white-space:nowrap;
+    -webkit-text-stroke:10px #fff;paint-order:stroke fill}
+  .logo .l1{font-size:min(15vw,66px);margin:0 0 auto 4px;padding-top:12px}
+  .logo .l2{font-size:min(39vw,min(27vh,180px))}
+  .btn{display:block;width:100%;border:4px solid #000;border-radius:0;padding:14px;font-family:inherit;font-size:16px;color:#000;background:#fff;text-align:center;text-decoration:none;cursor:pointer;margin:0 0 10px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .btn.main{background:#000;color:#fff;font-family:"Dela Gothic One","Hiragino Sans",sans-serif;font-size:32px;padding:16px;letter-spacing:.2em;text-indent:.2em}
+  .btn:active{transform:translateY(2px)}
+  .cap{border:3px solid #000;background:#fff;padding:8px 12px;font-size:14px;line-height:1.7;margin:0 0 12px}
+  .cap b{font-size:18px}
+  .foot{font-size:12px;text-align:center;line-height:1.8;background:#fff;padding:4px;align-self:center}
+  .foot a{color:inherit}
+  #err{display:none}
+  #err.on{display:block}
+  /* 叫ぶ画面 */
+  #listen{align-items:center;justify-content:space-between}
+  #cue{font-family:"Dela Gothic One","Hiragino Sans",sans-serif;font-size:min(9vw,40px);background:#000;color:#fff;padding:6px 20px;margin-top:20px}
+  #holdBtn{display:none}
+  .under{width:100%;max-width:300px}
+  .has-rival .logo{min-height:0}
+  .has-rival .logo .l2{font-size:min(32vw,min(20vh,160px))}
+  /* 演出 */
+  #fx{position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;overflow:hidden;pointer-events:none}
+  #fx.on{display:flex}
+  .slam{transform:scale(2.6);opacity:0;animation:slam .22s cubic-bezier(.2,.9,.3,1.15) forwards}
+  @keyframes slam{to{opacity:1;transform:scale(1)}}
+  .shake{animation:shake .32s linear}
+  @keyframes shake{0%,100%{transform:none}20%{transform:translate(-11px,6px)}40%{transform:translate(9px,-8px)}60%{transform:translate(-7px,-5px)}80%{transform:translate(5px,6px)}}
+  .rei{text-align:center;color:#fff}
+  .rei small{display:block;font-size:20px;letter-spacing:.5em;text-indent:.5em}
+  .rei span{font-family:"Dela Gothic One",sans-serif;font-size:min(16vw,76px);font-variant-numeric:tabular-nums}
+  .omen{color:#fff;font-family:"Yuji Syuku",serif;font-size:min(9vw,42px)}
+  .name{display:flex;flex-direction:row-reverse;gap:.12em;color:#fff;font-family:"Yuji Syuku",serif;line-height:1}
+  .name div{writing-mode:vertical-rl;white-space:nowrap;-webkit-text-stroke:8px #000;paint-order:stroke fill}
+  .name div+div{margin-top:1em}
+  .stamp{position:absolute;left:8%;bottom:9%;border:5px solid #e0301e;color:#e0301e;background:#fff;font-family:"Yuji Syuku",serif;font-size:min(10vw,46px);padding:8px 4px;writing-mode:vertical-rl;line-height:1}
+  /* 結果 */
+  #card{display:block;width:100%;height:auto;margin-bottom:6px}
+  .save{font-size:12px;text-align:center;margin-bottom:12px}
+  #versus{display:none}
+  @media (prefers-reduced-motion:reduce){.shake{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+
+<div id="title" class="scr">
+  <div class="logo"><div class="l2">卍解</div><div class="l1">叫べ、</div></div>
+  <div class="cap" id="rival" style="display:none"></div>
+  <div class="cap" id="err"></div>
+  <button class="btn" id="copyBtn" style="display:none">URLをコピーする</button>
+  <button class="btn main" id="startBtn">叫ぶ</button>
+  <button class="btn" id="heartBtn">声が出せないので、心で叫ぶ</button>
+  <div class="foot">声は端末の中だけで解析し、送信も保存もしません<br>ファンメイドの非公式ゲームです　<a href="../">ほかのゲーム</a></div>
+</div>
+
+<div id="listen" class="scr">
+  <div id="cue">息を吸え</div>
+  <div class="under"><button class="btn main" id="holdBtn">長押し</button>
+  <button class="btn" id="cancelBtn">やめる</button></div>
+</div>
+
+<div id="result" class="scr">
+  <div class="cap" id="versus"></div>
+  <img id="card" alt="卍解の結果カード">
+  <div class="save">画像を長押しで保存できます</div>
+  <a class="btn main" id="shareBtn" style="font-size:20px;letter-spacing:0;text-indent:0" target="_blank" rel="noopener">𝕏 卍解をポストする</a>
+  <button class="btn" id="imgShareBtn" style="display:none">画像つきで共有する</button>
+  <button class="btn" id="replayBtn" style="display:none">自分の叫びを聞く</button>
+  <button class="btn" id="againBtn">もう一度叫ぶ</button>
+  <div class="foot"><a href="../zanpakuto/">始解から始める（斬魄刀メーカー）</a>　<a href="../">ほかのゲーム</a><br>ファンメイドの非公式ゲームです</div>
+</div>
+
+<div id="fx"></div>
+
+<script>
+const SHARE_URL = 'https://yamada-art.github.io/play/bankai/';
+const $ = id => document.getElementById(id);
+/*ENGINE*/
+/* ===== 決定的乱数 ===== */
+function cyrb53(str, seed = 0) {
+  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < str.length; i++) { const ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return [h1 >>> 0, h2 >>> 0];
+}
+function makeRng(str) {
+  let [a, b] = cyrb53(str);
+  return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
+
+/* 既存作品の刀名などと被らないためのチェック（生成側のみ） */
+const NG = ['斬月','千本桜','氷輪丸','鏡花','水月','流刃若火','花天狂骨','飛梅','侘助','灰猫','蛇尾','鬼灯','藤孔雀','紅姫','神鎗','神殺','袖白雪','雀蜂','疋殺','天譴','風死','双魚','肉雫','清虫','鈴虫','厳霊','凍雲','捩花','残火','金沙羅','五形頭','鉄漿','瑠璃色孔雀','天鎖','観音開','一骨','皆尽','白一文字','大紅蓮','景厳','黒縄','雷公鞭','断風','月白','剡月','虎落','斬魄'];
+const isNG = s => NG.some(w => s.includes(w));
+
+/* ===== 素材（斬魄刀メーカーと共通） ===== */
+const ATTRS = [
+ {k:'炎',nm:['焔','緋','灼','燈','赫'],sys:'炎熱系',c:'#ff7a33',crowns:['灼天','緋焔','炎帝','焦熱','赫灼'],
+  bankai:['半径一里の空気そのものを炎に変え、息をした者から焼かれていく','背後に炎の巨人が立ち上がり、持ち主と同じ動きで大地を薙ぎ払う','刀が太陽ほどの熱を帯び、鞘に納めるまで周囲の夜が昼に変わる']},
+ {k:'氷',nm:['氷','霜','雪','凍','凛'],sys:'氷雪系',c:'#8fd3ff',crowns:['極北','霜天','白銀','凍界','雪華'],
+  bankai:['戦場を一面の雪原に変え、雪に触れた者の動きを一秒ずつ遅らせていく','持ち主の背に氷の翼が生え、羽ばたくたびに吹雪が刃となって降り注ぐ','あらゆる熱を奪う氷の城が出現し、中にいる敵の能力まで凍りつかせる']},
+ {k:'雷',nm:['雷','迅','鳴','電','閃'],sys:'雷電系',c:'#ffe066',crowns:['鳴神','紫電','天雷','迅雷','雷霆'],
+  bankai:['持ち主自身が雷と化し、光の速さで戦場を駆ける。ただし止まり方は知らない','空一面に雷雲が広がり、敵が嘘をつくたびに雷が落ちる','九つの雷太鼓が背後に浮かび、打ち鳴らすたびに威力が倍になる']},
+ {k:'風',nm:['颯','嵐','疾','凪','翔'],sys:'疾風系',c:'#9be8a8',crowns:['颶風','天嵐','疾風','鎌鼬','神風'],
+  bankai:['戦場の中心に竜巻を生み、その中では持ち主以外まともに立っていられない','風そのものに刃を持たせ、吹くたびに千の斬撃が全方位から襲う','空を自在に歩けるようになり、雲の上から嵐を振り下ろす']},
+ {k:'水',nm:['澪','滝','渦','雫','汐'],sys:'流水系',c:'#5cb8ff',crowns:['蒼海','瀑布','水天','渦潮','滄溟'],
+  bankai:['戦場を水底に沈め、持ち主だけが陸と同じように呼吸し動ける','巨大な水の龍が現れ、呑み込んだ能力を一つだけ奪って返す','降り注ぐ雨粒すべてが刃となり、持ち主の合図で一斉に止まる']},
+ {k:'花',nm:['椿','桜','蓮','菖','藤'],sys:'花弁系',c:'#ff8fb7',crowns:['百花','狂花','曼珠','繚乱','花冠'],
+  bankai:['戦場一面に花畑が広がり、花の香りを吸った者は戦う気力を失う','一本の巨大な桜の大樹が生え、散る花びらが嵐となって敵を包む','持ち主の流した血が花に変わり、傷を負うほど強く咲き誇る']},
+ {k:'影',nm:['影','宵','闇','黒','夜'],sys:'影闇系',c:'#b197fc',crowns:['常闇','黒曜','宵闇','玄冥','深淵'],
+  bankai:['戦場を月のない夜に変え、持ち主の目以外にはすべてが見えなくなる','敵の影が持ち主の味方となって立ち上がり、本体に斬りかかる','影でできた百本の腕が地面から伸び、触れたものを闇へ引きずり込む']},
+ {k:'光',nm:['光','煌','曙','陽','晄'],sys:'光輝系',c:'#fff1a8',crowns:['天照','煌星','白光','曙光','金烏'],
+  bankai:['空に第二の太陽を浮かべ、その光が届く限り持ち主の傷が癒え続ける','刀が光そのものに変わり、斬撃が見えた時にはすでに終わっている','千の光の矢が天から降り、持ち主が敵と認めたものだけを射抜く']},
+ {k:'毒',nm:['蠱','蝕','紫','錆','朽'],sys:'毒蝕系',c:'#b8e35a',crowns:['蠱毒','腐蝕','百毒','瘴気','錆朱'],
+  bankai:['巨大な毒の蛾が羽ばたき、鱗粉を浴びた者は一歩ごとに力を失う','戦場の大地を腐らせ、持ち主の足元以外すべてが沼に変わる','相手の能力そのものに毒を流し込み、使うほど本人が傷つくようにする']},
+ {k:'音',nm:['鈴','響','琴','笛','鼓'],sys:'音響系',c:'#e5a3f5',crowns:['天鼓','鳴動','万雷','残響','梵音'],
+  bankai:['巨大な梵鐘が空に浮かび、鳴るたびに敵の鬼道や術がかき消える','戦場から音が消え、持ち主の声だけが刃となって響きわたる','一曲演奏し終えるまで誰も動けない舞台を作り出す']},
+ {k:'幻',nm:['朧','夢','霞','蜃','幻'],sys:'幻惑系',c:'#7ce8cf',crowns:['胡蝶','蜃気','万華','夢幻','朧月'],
+  bankai:['戦場全体を夢の中に閉じこめ、持ち主が目を覚ますまで現実に戻れない','敵が最も恐れるものの姿を映し出し、その幻が本当に傷を負わせる','万華鏡のように世界を割り、敵にだけ千の持ち主が見える']},
+ {k:'時',nm:['刻','暦','刹','巡','昔'],sys:'時間系',c:'#d6d6d6',crowns:['刹那','永劫','逆刻','時雨','久遠'],
+  bankai:['戦場の時計を持ち主だけが進められる。他の者にとっては一瞬の出来事','敵の時間を一年分だけ早送りし、技も体も衰えさせる','十秒前の自分を呼び出し、二人で同時に斬りかかる']},
+ {k:'重',nm:['鉄','岩','磐','鋼','轟'],sys:'重圧系',c:'#a9b0b8',crowns:['天墜','重獄','大地','鉄山','磐石'],
+  bankai:['空から巨大な岩の月が降りてきて、触れたもの全てを押しつぶす','戦場の上下を逆さにし、持ち主以外は空へ落ちていく','持ち主を中心に重力の渦が生まれ、近づくほど動けなくなる']},
+ {k:'斬',nm:['刃','鋭','剣','断','閃'],sys:'斬撃系',c:'#f4f4f4',crowns:['無双','一閃','万刃','絶影','天断'],
+  bankai:['千本の刀が空中に浮かび、持ち主の思い通りに斬りかかる','持ち主の一振りが、見えている景色ごと斬り裂く','斬ったという「結果」だけを先に置き、振る動作を必要としない']},
+ {k:'血',nm:['血','紅','鬼','朱','餓'],sys:'血喰系',c:'#ff4d4d',crowns:['紅血','餓鬼','吸血','羅刹','鬼哭'],
+  bankai:['持ち主の流した血が巨大な鬼の姿となり、主を守るように暴れまわる','戦場に流れた血すべてを支配し、紅い雨として降らせる','斬った相手の技を一つ喰らい、自分のものとして使える']},
+ {k:'月',nm:['月','星','宙','昴','望'],sys:'星月系',c:'#b8c4ff',crowns:['天狼','銀河','満月','流星','北辰'],
+  bankai:['夜空を地上まで引きずり下ろし、無数の星が敵を囲んで逃がさない','巨大な月が背後に昇り、その光を浴びる者は持ち主に逆らえない','星座を結ぶ線が刃となり、戦場を星図のように切り刻む']},
+ {k:'封',nm:['鎖','縛','結','封','錠'],sys:'封縛系',c:'#ffb36b',crowns:['千縛','金剛','禁','結界','注連'],
+  bankai:['戦場全体を巨大な結界で閉じ、中では持ち主の決めた掟しか通用しない','千本の注連縄が空から垂れ下がり、敵の手足と能力をまとめて縛る','相手の名前を刀に刻むと、その者の力を半分封じる']},
+ {k:'獣',nm:['狼','獅','虎','狐','牙'],sys:'獣化系',c:'#ff9a5a',crowns:['百獣','天狐','大狼','鵺','麒麟'],
+  bankai:['刀が山ほどの大きさの獣に変わり、持ち主はその背に乗って戦う','持ち主が半分獣の姿となり、力も速さも数倍になる','百匹の影の獣が群れとなり、敵を囲んで逃がさない']},
+];
+const TAILS = ['羅刹','大明神','曼荼羅','御前','大鬼','龍王','夜行','絵巻','大蛇','天狗','神楽','鳳凰','獄門','如来','大将軍','夜叉','宝珠','天女','百足','宮殿'];
+const TAILS_LONG = ['百鬼夜行','天地開闢','終焉ノ宴','千夜一夜','万象流転','永劫回帰','冥府魔道','森羅万象','天上天下','落花流水'];
+const NAME_A = ['緋','蒼','白','黒','紫','翠','金','銀','朧','宵','霧','雪','鳴','天','夜','星','炎','影','霞','鉄','朱','玄'];
+const NAME_B = ['鴉','狐','蛍','椿','龍','鷹','鹿','蓮','牡丹','鈴','灯','嵐','時雨','雷','牙','烏','蜻蛉','蝶','狼','鯱','鵺','百合','鷺','蛟','鶴','蜘蛛','狛','羅','華','夜叉','雲雀','螢','鮫','麒麟','鳳','漣','篝','簪','御影','千鳥','不知火','陽炎','山茶花','鬼','禅','刹那','燕'];
+
+/* ===== 声の特徴（すべて0〜1） =====
+   V音量 L長さ P高さ B明るさ R濁り S語尾の上がり下がり W抑揚 */
+const DIMS = ['V','L','P','B','R','S','W'];
+const clamp = x => Math.max(0, Math.min(1, x));
+const lin = (x, a, b) => clamp((x - a) / (b - a));
+const lg = (x, a, b) => clamp(Math.log(x / a) / Math.log(b / a));
+const RANGE = { V: [-38, -8], L: [0.3, 3.5], P: [80, 700], B: [350, 2600], R: [0.04, 0.42], S: [-9, 9], W: [0, 14] };
+const toHz = p => Math.round(80 * Math.pow(700 / 80, p));
+const toSec = l => 0.3 * Math.pow(3.5 / 0.3, l);
+const quant = (arr, q) => { const s = [...arr].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(q * s.length))] : 0; };
+
+// 録音した波形 → 特徴。短すぎる音は null
+function analyze(pcm, sr) {
+  // 約11kHzに間引く（平均で簡易ローパス）
+  const k = Math.max(1, Math.round(sr / 11025)), n = Math.floor(pcm.length / k), rate = sr / k;
+  const x = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let s = 0; for (let j = 0; j < k; j++) s += pcm[i * k + j]; x[i] = s / k; }
+  let mean = 0; for (const v of x) mean += v; mean /= n || 1; for (let i = 0; i < n; i++) x[i] -= mean;
+  const F = Math.round(rate * 0.046), H = Math.round(rate * 0.02), frames = [];
+  for (let o = 0; o + F <= n; o += H) {
+    let e = 0, d = 0;
+    for (let i = o + 1; i < o + F; i++) { e += x[i] * x[i]; const q = x[i] - x[i - 1]; d += q * q; }
+    frames.push({ o, rms: Math.sqrt(e / F), br: e ? Math.sqrt(d / e) * rate / (2 * Math.PI) : 0 });
+  }
+  if (!frames.length) return null;
+  const peak = quant(frames.map(f => f.rms), 0.92), th = Math.max(0.004, peak * 0.14);
+  const first = frames.findIndex(f => f.rms > th);
+  let last = -1; frames.forEach((f, i) => { if (f.rms > th) last = i; });
+  if (first < 0) return null;
+  const sec = (last - first + 1) * 0.02;
+  if (sec < 0.2) return null;
+  const act = frames.slice(first, last + 1), loud = act.filter(f => f.rms > peak * 0.3);
+  // 正規化自己相関で高さと澄み具合を測る
+  const minLag = Math.floor(rate / 900), maxLag = Math.floor(rate / 70);
+  for (const f of loud) {
+    const c = new Float32Array(maxLag + 2); let best = 0;
+    const N = F - maxLag - 1 > F * 0.6 ? F - maxLag - 1 : Math.floor(F * 0.6);
+    for (let l = minLag - 1; l <= maxLag + 1; l++) {
+      let ab = 0, aa = 0, bb = 0;
+      for (let i = f.o; i < f.o + N && i + l < n; i++) { ab += x[i] * x[i + l]; aa += x[i] * x[i]; bb += x[i + l] * x[i + l]; }
+      c[l] = ab / (Math.sqrt(aa * bb) || 1);
+    }
+    for (let l = minLag; l <= maxLag; l++) if (c[l] > c[l - 1] && c[l] >= c[l + 1] && c[l] > best) best = c[l];
+    f.clar = best; f.hz = 0;
+    if (best > 0.5) for (let l = minLag; l <= maxLag; l++) if (c[l] > c[l - 1] && c[l] >= c[l + 1] && c[l] > best * 0.88) {
+      const den = c[l - 1] - 2 * c[l] + c[l + 1];
+      f.hz = rate / (l + (den ? 0.5 * (c[l - 1] - c[l + 1]) / den : 0)); break;
+    }
+  }
+  const v = loud.filter(f => f.hz), voiced = v.length / (loud.length || 1);
+  const st = v.map(f => 12 * Math.log2(f.hz / 100)), t3 = Math.max(1, Math.floor(st.length / 3));
+  const slope = st.length > 5 ? quant(st.slice(-t3), .5) - quant(st.slice(0, t3), .5) : 0;
+  const range = st.length > 5 ? quant(st, .9) - quant(st, .1) : 0;
+  const db = 20 * Math.log10(peak + 1e-6), hz = v.length ? quant(v.map(f => f.hz), .5) : 0;
+  const rough = 1 - loud.reduce((a, f) => a + f.clar, 0) / (loud.length || 1);
+  const env = []; for (let i = 0; i < 24; i++) {
+    const a = Math.floor(i / 24 * act.length), b = Math.max(a + 1, Math.floor((i + 1) / 24 * act.length));
+    env.push(clamp(Math.max(...act.slice(a, b).map(f => f.rms)) / (peak || 1)));
+  }
+  const d = { V: lin(db, ...RANGE.V), L: lg(sec, ...RANGE.L), P: hz ? lg(hz, ...RANGE.P) : 0.4, B: lg(quant(loud.map(f => f.br), .5), ...RANGE.B),
+    R: lin(rough, ...RANGE.R), S: lin(slope, ...RANGE.S), W: lin(range, ...RANGE.W) };
+  return { d, env, mode: voiced < 0.25 && d.V < 0.5 ? 'w' : 'v', raw: { db, hz, sec, rough, slope, range, voiced } };
+}
+
+/* 声の特徴 ⇔ 短い文字列（シェアURL用。録音そのものは含まない） */
+const encode = f => f.mode + DIMS.map(k => Math.round(clamp(f.d[k]) * 1295).toString(36).padStart(2, '0')).join('') + f.env.map(e => Math.round(e * 35).toString(36)).join('');
+function decode(s) {
+  if (!/^[vwh][0-9a-z]{38}$/.test(s || '')) return null;
+  const d = {}; DIMS.forEach((k, i) => d[k] = parseInt(s.slice(1 + i * 2, 3 + i * 2), 36) / 1295);
+  return { mode: s[0], d, env: [...s.slice(15)].map(c => parseInt(c, 36) / 35) };
+}
+
+/* 系統ごとの「好きな声」。書いていない特徴は問わない */
+const LIKE = {
+  炎:{V:1,R:.75,B:.6}, 氷:{R:0,W:.1,V:.35}, 雷:{L:0,B:.95,V:.95}, 風:{B:.75,S:.8,R:.25}, 水:{W:.75,R:.1,S:.35}, 花:{P:.75,R:.05,B:.35},
+  影:{V:.1,P:.15,B:.2}, 光:{P:.85,B:.9,R:.1}, 毒:{R:.85,V:.3,S:.25}, 音:{L:.95,R:.05,V:.8}, 幻:{W:1,S:.7,V:.4}, 時:{L:1,W:.1,S:.5},
+  重:{P:0,V:.85,L:.7}, 斬:{L:.05,R:.1,W:.15}, 血:{R:1,P:.2,L:.7}, 月:{S:1,V:.4,L:.7}, 封:{S:0,P:.25,W:.5}, 獣:{W:.95,R:.8,V:.9},
+};
+// ありがちな声の中心と広がり。ここからの外れ具合を「声の個性」とみなす
+const MID = { V:[.6,.2], L:[.42,.2], P:[.45,.2], B:[.5,.18], R:[.35,.22], S:[.42,.2], W:[.45,.24] };
+const dev = (d, k) => (d[k] - MID[k][0]) / MID[k][1];
+function voiceAttr(f) {
+  let best = null, bs = -1e9;
+  for (const a of ATTRS) {
+    const L = LIKE[a.k]; let dot = 0, na = 0;
+    for (const k in L) { const w = (L[k] - MID[k][0]) / MID[k][1]; dot += w * Math.max(-2.5, Math.min(2.5, dev(f.d, k))); na += w * w; }
+    const s = dot / Math.sqrt(na);
+    if (s > bs) { bs = s; best = a; }
+  }
+  return best;
+}
+
+/* 声質の言葉。[形容, 正体, 鑑定文の言い方, 代償×2]  +は高い側、-は低い側 */
+const TRAIT = {
+ 'V+':['近所迷惑な','番長','大きな',['翌朝、隣の部屋から静かに壁を叩かれる','発動のたびに家族が様子を見にくる']],
+ 'V-':['図書館でも許される','忍び','ひそやかな',['声が小さいと刀に三回聞き返される','発動したことに味方も気づかない']],
+ 'L+':['息継ぎを忘れた','遠吠え','長い',['叫び終わる頃には敵が帰っている','使ったあと五分は酸欠で動けない']],
+ 'L-':['気の短い','号令','短い',['短気がうつり、列に並べなくなる','効果もだいたい一瞬で終わる']],
+ 'P+':['天井を突き抜ける','怪鳥','高い',['近くのグラスが全部割れる。弁償は自腹','発動中は犬にだけやたら好かれる']],
+ 'P-':['地を這う','魔王','低い',['使うたびに声が一段低くなり、電話で名乗っても信じてもらえない','子どもに必ず泣かれる']],
+ 'B+':['ガラスにひびが入る','目覚まし時計','鋭い',['半径百メートルの人が全員起きる','自分の耳もしばらくキーンと鳴る']],
+ 'B-':['布団の中からの','冬眠明けの熊','こもった',['使った翌日は必ず寝坊する','刀に「もごもご喋るな」と叱られる']],
+ 'R+':['喉を犠牲にした','デスボイス','濁った',['翌日は筆談になる','のど飴を一日一袋、刀に供えないといけない']],
+ 'R-':['澄みきった','合唱部員','澄んだ',['うっかりハモられると不発になる','悪口を言うと刀身が曇る']],
+ 'S+':['尻上がりの','応援団長','尻上がりの',['語尾が全部疑問形に聞こえて、刀が迷う','引っ込みがつかなくなり、途中でやめられない']],
+ 'S-':['途中で我に返った','ため息','尻すぼみの',['発動の途中で恥ずかしくなると消える','使ったあと一人反省会が始まる']],
+ 'W+':['感情が忙しい','演歌歌手','うねる',['発動中はこぶしが回り続ける','感動して自分が先に泣く']],
+ 'W-':['真顔の','留守番電話','まっすぐな',['「本気でやってる？」と刀に疑われる','発動中は冗談が一切通じない']],
+};
+const TIERS = [
+  { p: .86, name: '神話級' }, { p: .70, name: '伝説級' }, { p: .48, name: '達人級' }, { p: -1, name: '見習い級' },
+];
+const SHINOBI = { name: '忍級' };
+
+function genName(r, a) {
+  for (let t = 0; t < 40; t++) {
+    const n = (r() < .7 ? pick(r, a.nm) : pick(r, NAME_A)) + pick(r, NAME_B);
+    if (!isNG(n) && new Set(n).size === [...n].length) return n;
+  }
+  return '緋鴉';
+}
+function genBankai(r, a) {
+  for (let t = 0; t < 60; t++) {
+    const name = genName(r, a), m = r();
+    const cols = m < .28 ? [name, pick(r, TAILS_LONG)] : m < .78 ? [pick(r, a.crowns) + name, pick(r, TAILS)] : [pick(r, a.crowns), name + pick(r, TAILS)];
+    const all = cols.join('');
+    if (!isNG(all) && new Set(all).size === [...all].length) return cols;
+  }
+  return ['無明緋鴉', '羅刹'];
+}
+function shoutText(f) {
+  const d = f.d;
+  if (f.mode === 'h') return '（卍解……！）';
+  if (f.mode === 'w' || d.V < .22) return '……卍解';
+  const ext = d.L > .85 ? 'ぃぃぃぃぃ' : d.L > .66 ? 'ぃぃぃ' : '';
+  if (d.S > .9 && !ext) return '卍解？';
+  if (d.V < .45) return ext ? '卍解' + ext : '卍解。';
+  return '卍解' + ext + 'ッ' + (d.V > .85 ? '!!!' : d.V > .65 ? '!!' : '!');
+}
+
+function forge(raw) {
+  const code = encode(raw), f = decode(code), d = f.d, r = makeRng('bnk1|' + code);
+  const a = voiceAttr(f);
+  const tops = DIMS.map(k => [k, dev(d, k)]).filter(([k]) => !(f.mode === 'w' && k === 'P')).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])).slice(0, 2)
+    .map(([k, v]) => TRAIT[k + (v >= 0 ? '+' : '-')]);
+  let score = .52 * d.V + .24 * Math.min(1, d.L * 1.35) + .12 * d.R + .12 * Math.max(d.W, Math.abs(d.S - .5) * 2);
+  if (f.mode === 'h') score *= .85;
+  const tier = f.mode === 'w' ? SHINOBI : TIERS.find(t => score >= t.p);
+  const star = x => 1 + Math.min(4, Math.floor(clamp(x) * 5));
+  const m = 30 * Math.pow(1000, d.V), s = Math.round(20 * Math.pow(60, d.L));
+  return {
+    code, mode: f.mode, d, env: f.env, a, tier, ti: TIERS.indexOf(tier), shout: shoutText(f),
+    reiatsu: Math.max(1, Math.round(Math.pow(clamp(score * 1.04), 2.6) * 999999)),
+    cols: genBankai(r, a), desc: pick(r, a.bankai),
+    voice: tops[0][0] + tops[1][1], why: `${tops[0][2]}${tops[1][2] === tops[0][2] ? '' : '、' + tops[1][2]}声`,
+    cost: pick(r, tops[r() < .6 ? 0 : 1][3]),
+    range: m >= 1000 ? `半径${(m / 1000).toFixed(1)}キロ` : `半径${Math.round(m)}メートル`,
+    keep: s >= 60 ? `${Math.floor(s / 60)}分${s % 60}秒` : `${s}秒`,
+    hz: f.mode === 'v' ? toHz(d.P) : 0, sec: toSec(d.L),
+    stats: [['破壊', '濁り', star(d.R)], ['範囲', '音量', star(d.V)], ['持続', '長さ', star(d.L)], ['速さ', '高さ', star(d.P)], ['制御', '安定', star(1 - d.W)]],
+  };
+}
+/*ENGINE-END*/
+
+/* ===== 漫画の描画 ===== */
+const BRUSH = '"Yuji Syuku","Hiragino Mincho ProN",serif';
+const GOTH = '"Dela Gothic One","Hiragino Sans",sans-serif';
+const ANTI = '"Shippori Antique B1","Hiragino Sans",sans-serif';
+
+// 集中線
+function focusLines(ctx, cx, cy, W, H, inner, n, color, rnd = Math.random) {
+  const far = Math.hypot(W, H); ctx.fillStyle = color; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const an = rnd() * Math.PI * 2, w = (.002 + rnd() * rnd() * .022), r0 = inner * (1 + rnd() * .55);
+    ctx.moveTo(cx + Math.cos(an) * r0, cy + Math.sin(an) * r0);
+    ctx.lineTo(cx + Math.cos(an - w) * far, cy + Math.sin(an - w) * far);
+    ctx.lineTo(cx + Math.cos(an + w) * far, cy + Math.sin(an + w) * far);
+  }
+  ctx.fill();
+}
+// ギザギザの叫び吹き出し。pow が大きいほど荒ぶる
+function burst(ctx, cx, cy, rx, ry, pow, rnd = Math.random) {
+  const n = 26; ctx.beginPath();
+  for (let i = 0; i < n * 2; i++) {
+    const an = i / (n * 2) * Math.PI * 2, k = i % 2 ? 1 : 1.06 + pow * (.15 + rnd() * .55);
+    ctx.lineTo(cx + Math.cos(an) * rx * k, cy + Math.sin(an) * ry * k);
+  }
+  ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineJoin = 'miter'; ctx.stroke();
+}
+function cloud(ctx, cx, cy, rx, ry) { // 心の声・囁き用の丸い吹き出し
+  ctx.beginPath(); const n = 14;
+  for (let i = 0; i < n; i++) {
+    const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2, m = (a0 + a1) / 2;
+    if (!i) ctx.moveTo(cx + Math.cos(a0) * rx, cy + Math.sin(a0) * ry);
+    ctx.quadraticCurveTo(cx + Math.cos(m) * rx * 1.22, cy + Math.sin(m) * ry * 1.22, cx + Math.cos(a1) * rx, cy + Math.sin(a1) * ry);
+  }
+  ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.stroke();
+}
+function tone(ctx, x, y, w, h, gap, r0, r1) { // 網点グラデーション
+  ctx.fillStyle = '#000'; ctx.beginPath(); let row = 0;
+  for (let py = y; py < y + h; py += gap / 2, row++) {
+    const r = r0 + (r1 - r0) * (py - y) / h; if (r <= 0.3) continue;
+    for (let px = x + (row % 2 ? gap / 2 : 0); px < x + w; px += gap) { ctx.moveTo(px + r, py); ctx.arc(px, py, r, 0, 7); }
+  }
+  ctx.fill();
+}
+function fit(ctx, text, fam, max, maxW) { let s = max; do { ctx.font = `${s}px ${fam}`; s -= 2; } while (s > 16 && ctx.measureText(text).width > maxW); return s + 2; }
+function wrapText(ctx, text, maxW) {
+  const out = []; let line = '';
+  for (const ch of text) { if (line && ctx.measureText(line + ch).width > maxW && !'、。」』）'.includes(ch)) { out.push(line); line = ch; } else line += ch; }
+  if (line) out.push(line); return out;
+}
+function vtext(ctx, text, x, y, size) { // 縦書き
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `${size}px ${BRUSH}`; ctx.lineJoin = 'round';
+  [...text].forEach((c, i) => { ctx.lineWidth = size * .13; ctx.strokeStyle = '#000'; ctx.strokeText(c, x, y + size * (i + .5)); });
+  [...text].forEach((c, i) => { ctx.fillStyle = '#fff'; ctx.fillText(c, x, y + size * (i + .5)); });
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+// 刀。刃文は叫び声の波形そのもの
+function drawSword(ctx, cx, cy, len, rot, s) {
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); const x0 = -len / 2, hw = len * .026, c = s.a.c;
+  ctx.fillStyle = '#111'; ctx.strokeStyle = '#fff'; ctx.lineWidth = len * .006;
+  ctx.fillRect(x0, -hw, len * .23, hw * 2); ctx.strokeRect(x0, -hw, len * .23, hw * 2);
+  ctx.fillStyle = '#fff';
+  for (let i = 0; i < 7; i++) { const x = x0 + len * (.02 + i * .03); ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + len * .011, -hw * .75); ctx.lineTo(x + len * .022, 0); ctx.lineTo(x + len * .011, hw * .75); ctx.fill(); }
+  const bx = x0 + len * .255, bl = len * .74, bw = hw * 1.05, bend = t => -len * .045 * t * t;
+  ctx.beginPath();
+  for (let i = 0; i <= 40; i++) { const t = i / 40; ctx.lineTo(bx + bl * t, -bw + bend(t)); }
+  for (let i = 40; i >= 0; i--) { const t = i / 40 * .93; ctx.lineTo(bx + bl * t, bw + bend(t)); }
+  ctx.closePath(); ctx.shadowColor = c; ctx.shadowBlur = len * .05; ctx.fillStyle = '#fff'; ctx.fill(); ctx.shadowBlur = 0;
+  ctx.save(); ctx.clip(); ctx.beginPath(); // 棟側を黒く塗り、境目を声の波形にする
+  ctx.moveTo(bx, -bw * 2);
+  for (let i = 0; i <= 96; i++) {
+    const t = i / 96, e = s.env[Math.min(23, Math.floor(t * 24))];
+    ctx.lineTo(bx + bl * t, bend(t) - bw * .35 + (i % 2 ? 1 : -.15) * e * bw * .95);
+  }
+  ctx.lineTo(bx + bl, -bw * 6); ctx.closePath(); ctx.fillStyle = '#161616'; ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = len * .004; ctx.stroke(); ctx.restore();
+  ctx.fillStyle = c; ctx.strokeStyle = '#000'; ctx.lineWidth = len * .005; ctx.beginPath(); ctx.ellipse(x0 + len * .245, 0, hw * .8, hw * 2.7, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+/* ===== 結果カード（漫画の1ページ） ===== */
+function renderCard(s) {
+  const W = 1080, H = 1620, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d'), rnd = makeRng('card' + s.code), quiet = s.mode !== 'v' || s.d.V < .3;
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  const panel = (pts, fn) => {
+    const path = () => { ctx.beginPath(); pts.forEach(p => ctx.lineTo(...p)); ctx.closePath(); };
+    ctx.save(); path(); ctx.clip(); fn(); ctx.restore(); path(); ctx.lineWidth = 9; ctx.strokeStyle = '#000'; ctx.lineJoin = 'miter'; ctx.stroke();
+  };
+  // 1コマ目：叫び
+  panel([[36, 36], [1044, 36], [1044, 350], [36, 430]], () => {
+    if (quiet) tone(ctx, 36, 36, 1010, 400, 22, 7, 1); else focusLines(ctx, 540, 215, W, 440, 330, 90 + 150 * s.d.V, '#000', rnd);
+    ctx.lineWidth = 7;
+    const rx = quiet ? 330 : 350 + 50 * s.d.V, ry = quiet ? 95 : 105 + 25 * s.d.V;
+    quiet ? cloud(ctx, 540, 212, rx, ry) : burst(ctx, 540, 212, rx, ry, .35 + s.d.V * .5, rnd);
+    const fam = quiet ? ANTI : GOTH, fs = fit(ctx, s.shout, fam, quiet ? 88 : 150, rx * 1.62);
+    ctx.fillStyle = '#000'; ctx.textAlign = 'center'; ctx.font = `${fs}px ${fam}`; ctx.fillText(s.shout, 540, 212 + fs * .36); ctx.textAlign = 'left';
+  });
+  // 2コマ目：卍解
+  panel([[36, 452], [1044, 372], [1044, 1060], [36, 1060]], () => {
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 360, W, 720);
+    focusLines(ctx, 400, 740, W, 720, 230, 190, s.a.c, rnd);
+    if (s.ti === 0) focusLines(ctx, 400, 740, W, 720, 280, 70, '#ffd43b', rnd);
+    drawSword(ctx, 425, 700, 680, -.88, s);
+    const [c1, c2] = s.cols.map(c => [...c]), size = Math.min(142, 600 / Math.max(c1.length, c2.length + .9));
+    vtext(ctx, s.cols[0], 1030 - size * .68, 420, size);
+    vtext(ctx, s.cols[1], 1030 - size * 1.82, 1046 - size * c2.length, size);
+    // 等級の判
+    ctx.save(); ctx.translate(108, 560); ctx.rotate(-.06);
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#e0301e'; ctx.lineWidth = 7; const tn = [...s.tier.name];
+    ctx.fillRect(-38, -40, 76, tn.length * 58 + 18); ctx.strokeRect(-38, -40, 76, tn.length * 58 + 18);
+    ctx.fillStyle = '#e0301e'; ctx.font = `54px ${BRUSH}`; ctx.textAlign = 'center'; tn.forEach((c, i) => ctx.fillText(c, 0, 14 + i * 58)); ctx.restore();
+    // 霊圧
+    ctx.font = `50px ${GOTH}`; const t = `霊圧 ${s.reiatsu.toLocaleString('ja-JP')}`, tw = ctx.measureText(t).width;
+    ctx.fillStyle = '#fff'; ctx.fillRect(36, 978, tw + 48, 82); ctx.fillStyle = '#000'; ctx.fillText(t, 58, 1037);
+  });
+  // 3コマ目：能力の説明
+  panel([[36, 1080], [1044, 1080], [1044, 1330], [36, 1330]], () => {
+    ctx.fillStyle = '#000';
+    ctx.font = `30px ${ANTI}`; ctx.fillText(`${s.why}が、${s.a.sys}の力を呼び起こした。`, 64, 1130);
+    ctx.font = `38px ${ANTI}`; wrapText(ctx, s.desc + '。', 950).slice(0, 2).forEach((l, i) => ctx.fillText(l, 64, 1188 + i * 52));
+    ctx.font = `30px ${ANTI}`; ctx.fillText(`${s.range}／${s.keep}`, 64, 1302);
+  });
+  // 4コマ目：声と代償
+  panel([[36, 1350], [450, 1350], [420, 1560], [36, 1560]], () => {
+    s.stats.forEach(([n, by, v], i) => {
+      const y = 1391 + i * 37; ctx.fillStyle = '#000'; ctx.font = `25px ${ANTI}`; ctx.fillText(n, 60, y); ctx.font = `19px ${ANTI}`; ctx.fillText(by, 118, y - 1);
+      for (let k = 0; k < 5; k++) { ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeRect(182 + k * 41, y - 21, 32, 21); if (k < v) ctx.fillRect(182 + k * 41, y - 21, 32, 21); }
+    });
+  });
+  panel([[470, 1350], [1044, 1350], [1044, 1560], [440, 1560]], () => {
+    ctx.fillStyle = '#000'; ctx.font = `23px ${ANTI}`;
+    ctx.fillText(s.mode === 'h' ? '声質（心の声）' : `声質（${s.hz ? s.hz + 'Hz・' : ''}${s.sec.toFixed(1)}秒）`, 490, 1388);
+    const v = `「${s.voice}」`; const fs = fit(ctx, v, GOTH, 38, 540); ctx.font = `${fs}px ${GOTH}`; ctx.fillText(v, 482, 1434);
+    ctx.font = `23px ${ANTI}`; ctx.fillText('代償', 484, 1474);
+    ctx.font = `28px ${ANTI}`; const ls = wrapText(ctx, s.cost, 545); if (ls.length > 2) { ctx.font = `23px ${ANTI}`; }
+    wrapText(ctx, s.cost, 545).slice(0, 2).forEach((l, i) => ctx.fillText(l, 480, 1508 + i * 36));
+  });
+  ctx.fillStyle = '#000'; ctx.font = `25px ${ANTI}`; ctx.fillText('叫べ、卍解。', 36, 1600);
+  ctx.textAlign = 'right'; ctx.fillText('yamada-art.github.io/play/bankai/', 1044, 1600);
+  return cv;
+}
+
+/* ===== 背景（画面全体の漫画コマ） ===== */
+const bg = $('bg'), bx = bg.getContext('2d');
+const scene = { mode: 'title', level: 0, color: '#fff', text: '' };
+let lastDraw = 0;
+function drawBg(now) {
+  requestAnimationFrame(drawBg);
+  const still = scene.mode === 'title' || scene.mode === 'result';
+  if (now - lastDraw < (still ? 160 : 70) || document.hidden) return; lastDraw = now;
+  const dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr);
+  if (bg.width !== W || bg.height !== H) { bg.width = W; bg.height = H; }
+  const dark = scene.mode === 'dark', cx = W / 2, cy = H * (scene.mode === 'title' ? .36 : .46), M = Math.min(W, H);
+  bx.fillStyle = dark ? '#000' : '#fff'; bx.fillRect(0, 0, W, H);
+  if (scene.mode === 'result') return;
+  if (scene.mode === 'title') { focusLines(bx, cx, cy, W, H, M * .5, 130, '#000'); return; }
+  if (dark) { focusLines(bx, cx, cy, W, H, M * .34, 170, scene.color); return; }
+  const lv = scene.level;
+  focusLines(bx, cx, cy, W, H, M * (.62 - lv * .2), 20 + lv * 220, '#000');
+  bx.lineWidth = 5 * dpr;
+  const rx = M * (.2 + lv * .2), ry = rx * .8;
+  if (scene.mode === 'heart') cloud(bx, cx, cy, rx, ry); else burst(bx, cx, cy, rx, ry, .08 + lv * .9);
+  if (scene.text) { bx.fillStyle = '#000'; bx.textAlign = 'center'; const fs = fit(bx, scene.text, GOTH, Math.round(rx * .8), rx * 1.65); bx.font = `${fs}px ${GOTH}`; bx.fillText(scene.text, cx, cy + fs * .36); }
+}
+
+/* ===== 画面と音 ===== */
+const show = id => { for (const e of document.querySelectorAll('.scr')) e.classList.toggle('on', e.id === id); scrollTo(0, 0); };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+async function fontsReady(t) { try { await Promise.race([Promise.all(['Yuji Syuku', 'Dela Gothic One', 'Shippori Antique B1'].map(f => document.fonts.load(`40px "${f}"`, t))), wait(3000)]); } catch (e) {} }
+
+let AC = null, stream = null, node = null, session = 0, voicePcm = null, voiceRate = 0, cur = null, busy = false;
+function audio() { if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); } if (AC && AC.state !== 'running') AC.resume().catch(() => {}); return AC; }
+function closeMic() {
+  if (node) { node.onaudioprocess = null; try { node.disconnect(); node.src.disconnect(); } catch (e) {} node = null; }
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+}
+let ir = null;
+function playVoice() { // 自分の叫びに残響をつけて鳴らす
+  if (!AC || !voicePcm) return;
+  const b = AC.createBuffer(1, voicePcm.length, voiceRate); b.getChannelData(0).set(voicePcm);
+  let pk = 0; for (const v of voicePcm) pk = Math.max(pk, Math.abs(v));
+  if (!ir) { const n = Math.floor(AC.sampleRate * 1.8); ir = AC.createBuffer(2, n, AC.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); } }
+  const s = AC.createBufferSource(), g = AC.createGain(), cv = AC.createConvolver(), wet = AC.createGain();
+  s.buffer = b; g.gain.value = Math.min(12, .7 / (pk || 1)); cv.buffer = ir; wet.gain.value = .5;
+  s.connect(g); g.connect(AC.destination); g.connect(cv); cv.connect(wet); wet.connect(AC.destination); s.start();
+}
+function boom(vol = .7) {
+  if (!AC || AC.state !== 'running') return;
+  const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(34, t + .4); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + .7);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + .72);
+}
+
+/* ===== 叫びを録る ===== */
+function fail(msg, copy) { closeMic(); session++; busy = false; scene.mode = 'title'; $('err').innerHTML = msg; $('err').classList.add('on'); $('copyBtn').style.display = copy ? 'block' : 'none'; show('title'); }
+const NO_MIC = 'このアプリの中ではマイクが使えません。URLをコピーして、SafariかChromeで開いてください。';
+async function listen() {
+  if (busy) return; busy = true;
+  const id = ++session; $('err').classList.remove('on'); $('copyBtn').style.display = 'none';
+  const ac = audio(); // タップの中で起動しておく（iOS対策）
+  if (!ac || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return fail(NO_MIC, true);
+  let st;
+  try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+  catch (e) {
+    if (id !== session) return;
+    return fail(e && e.name === 'NotAllowedError' ? 'マイクが許可されていません。ブラウザの設定でマイクを許可するか、URLをコピーしてSafariかChromeで開いてください。' : e && e.name === 'NotFoundError' ? 'マイクが見つかりません。マイクのある端末で開くか、心で叫んでください。' : NO_MIC, true);
+  }
+  if (id !== session) { st.getTracks().forEach(t => t.stop()); return; }
+  stream = st; await ac.resume().catch(() => {});
+  scene.mode = 'listen'; scene.level = 0; scene.text = ''; $('holdBtn').style.display = 'none'; $('cue').textContent = '息を吸え'; show('listen');
+  const src = ac.createMediaStreamSource(st); node = ac.createScriptProcessor(2048, 1, 1); node.src = src;
+  const block = 2048 / ac.sampleRate, chunks = [], floors = [];
+  let t = 0, on = false, onT = 0, quiet = 0, peak = 0, hot = 0, floor = .004, armed = false;
+  node.onaudioprocess = e => {
+    if (id !== session) return;
+    const x = new Float32Array(e.inputBuffer.getChannelData(0)); let sum = 0; for (const v of x) sum += v * v;
+    const rms = Math.sqrt(sum / x.length); t += block; scene.level = Math.max(scene.level * .72, clamp((20 * Math.log10(rms + 1e-6) + 40) / 32));
+    chunks.push(x);
+    if (!on) {
+      floors.push(rms); if (chunks.length > 5) chunks.shift(); // 声の出だしを切らないため少し前から残す
+      if (t < .9) return;
+      if (!armed) { armed = true; floor = Math.min(.02, quant(floors.slice(2), .3)); $('cue').textContent = '「卍解」と叫べ'; scene.text = '卍解'; buzz(40); }
+      hot = rms > Math.max(.009, floor * 3) ? hot + 1 : 0;
+      if (hot >= 2) { on = true; onT = t; }
+      else if (t > 10) fail('声が届きませんでした。マイクに近づいて、もう一度。', false);
+      return;
+    }
+    peak = Math.max(peak, rms); quiet = rms < Math.max(floor * 2, peak * .1) ? quiet + block : 0;
+    if (quiet > .65 || t - onT > 6) {
+      const pcm = new Float32Array(chunks.length * 2048); chunks.forEach((c, i) => pcm.set(c, i * 2048));
+      closeMic();
+      const f = analyze(pcm, ac.sampleRate);
+      if (!f) return fail('短すぎて聞き取れませんでした。腹から「卍解」と叫んでください。', false);
+      voicePcm = pcm; voiceRate = ac.sampleRate; finish(f);
+    }
+  };
+  src.connect(node); node.connect(ac.destination);
+  const tr = st.getAudioTracks()[0]; if (tr) tr.onended = () => { if (id === session && stream) fail('マイクが切れました。もう一度お願いします。', false); };
+}
+
+/* ===== 心で叫ぶ（長押し） ===== */
+let hold = null;
+function heart() {
+  if (busy) return; busy = true; session++; audio(); voicePcm = null; hold = null; $('err').classList.remove('on'); $('copyBtn').style.display = 'none';
+  scene.mode = 'heart'; scene.level = 0; scene.text = '卍解'; $('cue').textContent = '心で叫べ'; $('holdBtn').style.display = 'block'; show('listen');
+}
+function holdStart(e) {
+  if (scene.mode !== 'heart' || hold) return; e.preventDefault(); const h = hold = { t: performance.now(), lv: 0, env: [] };
+  try { $('holdBtn').setPointerCapture(e.pointerId); } catch (x) {}
+  h.iv = setInterval(() => { const s = (performance.now() - h.t) / 1000; h.lv = Math.abs(Math.sin(s * 2.1)); scene.level = h.lv; h.env.push(h.lv); if (s > 6) holdEnd(); }, 40);
+}
+function holdEnd() {
+  const h = hold; if (!h) return; hold = null; clearInterval(h.iv);
+  const s = (performance.now() - h.t) / 1000; if (s < .25 || scene.mode !== 'heart') { scene.level = 0; return; }
+  const g = m => clamp(MID[m][0] + (Math.random() + Math.random() + Math.random() - 1.5) * 2.2 * MID[m][1]);
+  const env = Array.from({ length: 24 }, (_, i) => h.env[Math.floor(i / 24 * h.env.length)] || 0);
+  finish({ mode: 'h', env, d: { V: h.lv, L: lg(s, ...RANGE.L), P: g('P'), B: g('B'), R: g('R'), S: g('S'), W: g('W') } });
+}
+
+/* ===== 発動 ===== */
+const rival = (() => { const f = decode(new URLSearchParams(location.search).get('v')); return f && forge(f); })();
+async function finish(f) {
+  const id = session, s = cur = forge(f), fx = $('fx'), alive = () => id === session;
+  const shake = () => { fx.classList.remove('shake'); void fx.offsetWidth; fx.classList.add('shake'); };
+  show(''); scene.mode = s.mode === 'h' ? 'heart' : 'listen'; scene.level = Math.max(.25, s.d.V); scene.text = s.shout;
+  boom(.5); buzz([40, 30, 120]); setTimeout(playVoice, 120);
+  const ready = fontsReady(Object.values(s).flat(2).join('') + '霊圧空が軋んでいるこのは声質心の代償破壊範囲持続速さ制御濁音量長高安定級忍神話伝説達人見習い');
+  await Promise.all([wait(1100), ready]); if (!alive()) return;
+  const cv = renderCard(s);
+  // 霊圧
+  scene.mode = 'dark'; scene.color = '#3a3a3a'; fx.className = 'on';
+  fx.innerHTML = '<div class="rei"><small>霊圧</small><span id="num">0</span></div>';
+  const t0 = performance.now(), dur = 700 + (s.ti >= 0 ? (3 - s.ti) * 300 : 0);
+  await new Promise(res => { const step = () => { const p = Math.min(1, (performance.now() - t0) / dur); $('num').textContent = Math.round(s.reiatsu * p * p).toLocaleString('ja-JP'); p < 1 ? setTimeout(step, 33) : res(); }; step(); });
+  boom(.6); buzz(60); shake(); await wait(550);
+  if (s.ti === 0 || s.ti === 1) {
+    scene.color = s.ti ? '#7a1408' : '#ffd43b';
+    fx.innerHTML = `<div class="omen">${s.ti ? 'この霊圧は……' : '空が、軋んでいる'}</div>`; buzz([60, 60, 60, 60, 60]); await wait(1300);
+  }
+  // 名前
+  scene.color = s.a.c; const n = Math.max([...s.cols[0]].length, [...s.cols[1]].length + 1);
+  const size = Math.min(innerWidth * .27, innerHeight * .8 / n, 150);
+  fx.innerHTML = `<div class="name slam" style="font-size:${size}px"><div>${esc(s.cols[0])}</div><div>${esc(s.cols[1])}</div></div>`;
+  boom(1); buzz([100, 40, 180]); shake(); await wait(900);
+  fx.insertAdjacentHTML('beforeend', `<div class="stamp slam">${s.tier.name}</div>`); boom(.5); buzz(50); await wait(1300);
+  fx.className = ''; fx.innerHTML = ''; showResult(s, cv);
+}
+const shareText = s => `「${s.shout}」\n『${s.cols.join('')}』\n霊圧${s.reiatsu.toLocaleString('ja-JP')}（${s.tier.name}）\n声質：${s.voice}\n代償：${s.cost}\n#叫べ卍解`;
+function showResult(s, cv) {
+  scene.mode = 'result'; const url = SHARE_URL + '?v=' + s.code;
+  $('card').src = cv.toDataURL('image/png');
+  $('shareBtn').href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText(s))}&url=${encodeURIComponent(url)}`;
+  $('replayBtn').style.display = voicePcm ? 'block' : 'none';
+  const vs = $('versus'); vs.style.display = rival ? 'block' : 'none';
+  if (rival) { const d = s.reiatsu - rival.reiatsu; vs.innerHTML = `<b>${d > 0 ? '勝ち' : d < 0 ? '負け' : '引き分け'}</b>　相手の『${esc(rival.cols.join(''))}』と霊圧${Math.abs(d).toLocaleString('ja-JP')}差`; }
+  const b = $('imgShareBtn'); b.style.display = 'none';
+  cv.toBlob(bl => {
+    if (!bl || cur !== s) return; const file = new File([bl], 'bankai.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { b.style.display = 'block'; b.onclick = () => navigator.share({ files: [file], text: shareText(s) + '\n' + url }).catch(() => {}); }
+  });
+  show('result'); busy = false;
+}
+function toTitle() { session++; closeMic(); if (hold) { clearInterval(hold.iv); hold = null; } busy = false; scene.mode = 'title'; show('title'); }
+
+$('startBtn').onclick = listen;
+$('heartBtn').onclick = heart;
+$('cancelBtn').onclick = toTitle;
+$('againBtn').onclick = () => cur && cur.mode === 'h' ? toTitle() : listen();
+$('replayBtn').onclick = () => { audio(); playVoice(); };
+$('copyBtn').onclick = async () => { const u = SHARE_URL + location.search; try { await navigator.clipboard.writeText(u); $('copyBtn').textContent = 'コピーしました'; } catch (e) { prompt('このURLをコピーしてください', u); } };
+const hb = $('holdBtn'); hb.addEventListener('pointerdown', holdStart); ['pointerup', 'pointercancel'].forEach(k => hb.addEventListener(k, holdEnd)); hb.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('visibilitychange', () => { if (document.hidden && stream) toTitle(); });
+if (rival) { $('title').classList.add('has-rival'); $('rival').style.display = 'block'; $('rival').innerHTML = `挑戦状　『${esc(rival.cols.join(''))}』<br><b>霊圧 ${rival.reiatsu.toLocaleString('ja-JP')}</b> を声で超えろ`; }
+show('title'); requestAnimationFrame(drawBg);
+</script>
+</body>
+</html>
