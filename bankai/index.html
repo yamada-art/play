@@ -227,10 +227,37 @@ function analyze(pcm, sr) {
   return { d, env, mode: voiced < 0.25 && d.V < 0.5 ? 'w' : 'v', raw: { db, hz, sec, rough, slope, range, voiced } };
 }
 
+// 「バン・カイ」の音の形か（言葉の認識ではないので「万歳」なども通る。本物を弾かないよう甘め）。
+// k の一瞬の途切れ（dip）と、後半の「ア→イ」の変化（shift, dB）を見る
+function wordShape(pcm, sr) {
+  const k = Math.max(1, Math.round(sr / 11025)), n = Math.floor(pcm.length / k), rate = sr / k, x = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let s = 0; for (let j = 0; j < k; j++) s += pcm[i * k + j]; x[i] = s / k; }
+  const H = Math.round(rate * .01), F = Math.round(rate * .032), fr = [];
+  for (let o = 0; o + F <= n; o += H) { let e = 0; const m = Math.floor((F - H) / 2); for (let i = o + m; i < o + m + H; i++) e += x[i] * x[i]; fr.push({ o, r: Math.sqrt(e / H) }); }
+  const srt = fr.map(f => f.r).sort((a, b) => a - b), peak = srt[Math.floor(srt.length * .95)] || 0;
+  const a0 = fr.findIndex(f => f.r > peak * .2); let a1 = a0; fr.forEach((f, i) => { if (f.r > peak * .2) a1 = i; });
+  const act = fr.slice(a0, a1 + 1), N = act.length, none = { ok: false, dip: 1, shift: 0 };
+  if (a0 < 0 || N < 20) return none;
+  // いちばん深い谷。両側にちゃんと山があること
+  let dip = 1, at = -1;
+  const pre = [], suf = []; let m = 0; for (let i = 0; i < N; i++) pre[i] = m = Math.max(m, act[i].r); m = 0; for (let i = N - 1; i >= 0; i--) suf[i] = m = Math.max(m, act[i].r);
+  for (let i = 5; i < N - 8; i++) { const d = (act[i - 1].r + act[i].r + act[i + 1].r) / 3 / Math.min(pre[i - 4], suf[i + 4]); if (d < dip) { dip = d; at = i; } }
+  if (at < 0) return none;
+  // 「イらしさ」= 低域(～520Hz)と高域(1.9～3.4kHz)が、アの帯域(600～1500Hz)よりどれだけ強いか
+  const band = (o, lo, hi) => { let s = 0; for (let hz = lo; hz <= hi; hz += 45) { const w = 2 * Math.cos(2 * Math.PI * hz / rate); let p = 0, q = 0; for (let i = 0; i < F; i++) { const v = x[o + i] * (.5 - .5 * Math.cos(2 * Math.PI * i / F)) + w * p - q; q = p; p = v; } s += p * p + q * q - w * p * q; } return s; };
+  const I = f => 10 * Math.log10((band(f.o, 180, 520) + 3 * band(f.o, 1900, 3400) + 1e-9) / (band(f.o, 600, 1500) + 1e-9));
+  const q = (a, p) => { const s = [...a].sort((u, v) => u - v); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
+  const kai = act.slice(at + 2).filter(f => f.r > peak * .12).map(I); if (kai.length < 6) return { ok: false, dip, shift: 0 };
+  const c = Math.floor(kai.length * .7), head = kai.slice(0, Math.min(45, Math.max(5, Math.floor(kai.length * .6))));
+  const shift = q(kai.slice(c), .6) - q(head, .15);
+  const ban = act.slice(0, at).filter(f => f.r > peak * .12).map(I), first = ban.length ? q(ban, .2) - q(head, .15) : 99;
+  return { ok: dip < .45 && shift > 5 && first < 18, dip, shift, first };
+}
+
 /* 声の特徴 ⇔ 短い文字列（シェアURL用。録音そのものは含まない） */
 const encode = f => f.mode + DIMS.map(k => Math.round(clamp(f.d[k]) * 1295).toString(36).padStart(2, '0')).join('') + f.env.map(e => Math.round(e * 35).toString(36)).join('');
 function decode(s) {
-  if (!/^[vwh][0-9a-z]{38}$/.test(s || '')) return null;
+  if (!/^[vwhm][0-9a-z]{38}$/.test(s || '')) return null;
   const d = {}; DIMS.forEach((k, i) => d[k] = parseInt(s.slice(1 + i * 2, 3 + i * 2), 36) / 1295);
   return { mode: s[0], d, env: [...s.slice(15)].map(c => parseInt(c, 36) / 35) };
 }
@@ -276,6 +303,10 @@ const TIERS = [
   { p: .86, name: '神話級' }, { p: .70, name: '伝説級' }, { p: .48, name: '達人級' }, { p: -1, name: '見習い級' },
 ];
 const SHINOBI = { name: '忍級' };
+// 「卍解」と言えていないとき（mode m）
+const MISS = { name: '噛んだ' };
+const MISS_SHOUT = ['ばんきゃいッ！', 'ばっ……かい！', 'まんかいッ！', 'ばんがいッ！', 'びゃんかいッ！'];
+const MISS_COST = ['噛んだことを、刀が一生覚えている', '敵が笑い終わるまで待ってくれる', '噛んだ舌の治療費は自己負担', '「もう一回言って」と刀に真顔で言われる', '発動はしたが、恥ずかしくて帰りたい'];
 
 function genName(r, a) {
   for (let t = 0; t < 40; t++) {
@@ -304,24 +335,25 @@ function shoutText(f) {
 }
 
 function forge(raw) {
-  const code = encode(raw), f = decode(code), d = f.d, r = makeRng('bnk1|' + code);
+  const code = encode(raw), f = decode(code), d = f.d, r = makeRng('bnk1|' + code), miss = f.mode === 'm';
   const a = voiceAttr(f);
   const tops = DIMS.map(k => [k, dev(d, k)]).filter(([k]) => !(f.mode === 'w' && k === 'P')).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])).slice(0, 2)
     .map(([k, v]) => TRAIT[k + (v >= 0 ? '+' : '-')]);
   let score = .52 * d.V + .24 * Math.min(1, d.L * 1.35) + .12 * d.R + .12 * Math.max(d.W, Math.abs(d.S - .5) * 2);
   if (f.mode === 'h') score *= .85;
-  const tier = f.mode === 'w' ? SHINOBI : TIERS.find(t => score >= t.p);
+  if (miss) score *= .6;
+  const tier = miss ? MISS : f.mode === 'w' ? SHINOBI : TIERS.find(t => score >= t.p);
   const star = x => 1 + Math.min(4, Math.floor(clamp(x) * 5));
   const m = 30 * Math.pow(1000, d.V), s = Math.round(20 * Math.pow(60, d.L));
   return {
-    code, mode: f.mode, d, env: f.env, a, tier, ti: TIERS.indexOf(tier), shout: shoutText(f),
+    code, mode: f.mode, d, env: f.env, a, tier, ti: TIERS.indexOf(tier), shout: miss ? pick(r, MISS_SHOUT) : shoutText(f),
     reiatsu: Math.max(1, Math.round(Math.pow(clamp(score * 1.04), 2.6) * 999999)),
     cols: genBankai(r, a), desc: pick(r, a.bankai),
     voice: tops[0][0] + tops[1][1], why: `${tops[0][2]}${tops[1][2] === tops[0][2] ? '' : '、' + tops[1][2]}声`,
-    cost: pick(r, tops[r() < .6 ? 0 : 1][3]),
+    cost: miss ? pick(r, MISS_COST) : pick(r, tops[r() < .6 ? 0 : 1][3]),
     range: m >= 1000 ? `半径${(m / 1000).toFixed(1)}キロ` : `半径${Math.round(m)}メートル`,
     keep: s >= 60 ? `${Math.floor(s / 60)}分${s % 60}秒` : `${s}秒`,
-    hz: f.mode === 'v' ? toHz(d.P) : 0, sec: toSec(d.L),
+    hz: f.mode === 'v' || miss ? toHz(d.P) : 0, sec: toSec(d.L),
     stats: [['破壊', '濁り', star(d.R)], ['範囲', '音量', star(d.V)], ['持続', '長さ', star(d.L)], ['速さ', '高さ', star(d.P)], ['制御', '安定', star(1 - d.W)]],
   };
 }
@@ -407,7 +439,7 @@ function drawSword(ctx, cx, cy, len, rot, s) {
 /* ===== 結果カード（漫画の1ページ） ===== */
 function renderCard(s) {
   const W = 1080, H = 1620, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  const ctx = cv.getContext('2d'), rnd = makeRng('card' + s.code), quiet = s.mode !== 'v' || s.d.V < .3;
+  const ctx = cv.getContext('2d'), rnd = makeRng('card' + s.code), quiet = 'wh'.includes(s.mode) || s.d.V < .3;
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
   const panel = (pts, fn) => {
     const path = () => { ctx.beginPath(); pts.forEach(p => ctx.lineTo(...p)); ctx.closePath(); };
@@ -443,7 +475,8 @@ function renderCard(s) {
   // 3コマ目：能力の説明
   panel([[36, 1080], [1044, 1080], [1044, 1330], [36, 1330]], () => {
     ctx.fillStyle = '#000';
-    ctx.font = `30px ${ANTI}`; ctx.fillText(`${s.why}が、${s.a.sys}の力を呼び起こした。`, 64, 1130);
+    ctx.font = `30px ${ANTI}`; const why = s.mode === 'm' ? `噛んだが、${s.why}に${s.a.sys}の力がつられて出てきた。` : `${s.why}が、${s.a.sys}の力を呼び起こした。`;
+    fit(ctx, why, ANTI, 30, 950); ctx.fillText(why, 64, 1130);
     ctx.font = `38px ${ANTI}`; wrapText(ctx, s.desc + '。', 950).slice(0, 2).forEach((l, i) => ctx.fillText(l, 64, 1188 + i * 52));
     ctx.font = `30px ${ANTI}`; ctx.fillText(`${s.range}／${s.keep}`, 64, 1302);
   });
@@ -560,6 +593,7 @@ async function listen() {
       closeMic();
       const f = analyze(pcm, ac.sampleRate);
       if (!f) return fail('短すぎて聞き取れませんでした。腹から「卍解」と叫んでください。', false);
+      if (f.mode === 'v' && !wordShape(pcm, ac.sampleRate).ok) f.mode = 'm';
       voicePcm = pcm; voiceRate = ac.sampleRate; finish(f);
     }
   };
@@ -593,7 +627,7 @@ async function finish(f) {
   const shake = () => { fx.classList.remove('shake'); void fx.offsetWidth; fx.classList.add('shake'); };
   show(''); scene.mode = s.mode === 'h' ? 'heart' : 'listen'; scene.level = Math.max(.25, s.d.V); scene.text = s.shout;
   boom(.5); buzz([40, 30, 120]); setTimeout(playVoice, 120);
-  const ready = fontsReady(Object.values(s).flat(2).join('') + '霊圧空が軋んでいるこのは声質心の代償破壊範囲持続速さ制御濁音量長高安定級忍神話伝説達人見習い');
+  const ready = fontsReady(Object.values(s).flat(2).join('') + '霊圧空が軋んでいるこのは声質心の代償破壊範囲持続速さ制御濁音量長高安定級忍神話伝説達人見習い噛んだがつられて出てきた');
   await Promise.all([wait(1100), ready]); if (!alive()) return;
   const cv = renderCard(s);
   // 霊圧
